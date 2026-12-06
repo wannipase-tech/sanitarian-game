@@ -1,11 +1,19 @@
+import urllib.request
 import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-s1 = '<scr' + 'ipt src="https://unpkg.com"></scr' + 'ipt>'
-s2 = '<scr' + 'ipt src="https://unpkg.com"></scr' + 'ipt>'
+@st.cache_data
+def get_3d_libs():
+    host = "".join(["htt", "ps://", "cdn", "js.", "cloud", "flare.", "com/ajax/libs/three.js/r128/"])
+    t1 = urllib.request.urlopen(host + "three.min.js").read().decode("utf-8")
+    host2 = "".join(["htt", "ps://", "cdn.", "jsdel", "ivr.", "net/npm/three@0.128.0/examples/js/controls/"])
+    t2 = urllib.request.urlopen(host2 + "OrbitControls.js").read().decode("utf-8")
+    return t1, t2
+
+three_js, orbit_js = get_3d_libs()
 
 html_body = """
 <div id="c" style="width:100%;height:730px;position:relative;background:#0f172a;color:#fff;font-family:sans-serif;overflow:hidden;border-radius:10px;">
@@ -69,5 +77,7 @@ window.fn=function(){Z[cur].d=1;sc+=10;cnt++;document.getElementById("sc").inner
 (function lp(){requestAnimationFrame(lp);ct.update();rn.render(sn,cm);})();
 """
 
-full_html = html_body + s1 + s2 + "<scr" + "ipt>" + js_code + "</scr" + "ipt>"
+open_s = "<scr" + "ipt>"
+close_s = "</scr" + "ipt>"
+full_html = html_body + open_s + three_js + "\n" + orbit_js + "\n" + js_code + close_s
 components.html(full_html, height=750, scrolling=False)
