@@ -1,49 +1,119 @@
-import urllib.request
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
+st.set_page_config(page_title="Sanitarian Field Simulator", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-@st.cache_data
-def get_3d_libs():
-    h1 = "".join(["htt", "ps://", "cdn", "js.", "cloud", "flare.", "com/ajax/libs/three.js/r128/"])
-    t1 = urllib.request.urlopen(h1 + "three.min.js").read().decode("utf-8")
-    h2 = "".join(["htt", "ps://", "cdn.", "jsdel", "ivr.", "net/npm/three@0.128.0/examples/js/controls/"])
-    t2 = urllib.request.urlopen(h2 + "OrbitControls.js").read().decode("utf-8")
-    return t1, t2
+html_code = """
+<div id="app" style="width:100%;height:750px;background:#0f172a;color:#f8fafc;font-family:sans-serif;display:flex;gap:12px;padding:12px;box-sizing:border-box;">
+  <!-- ฝั่งซ้าย: ฉากห้องครัวโรงอาหารจำลอง -->
+  <div style="flex:1.6;background:#1e293b;border-radius:12px;border:1px solid #334155;position:relative;overflow:hidden;display:flex;flex-direction:column;">
+    <div style="padding:12px 16px;background:#0f172a;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <span style="background:#0284c7;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:bold;">สถานที่: โรงอาหารและครัวกลาง</span>
+        <div id="guide" style="font-size:13px;margin-top:4px;color:#e2e8f0;">👉 <b>คลิกที่จุดเสี่ยงในภาพห้องครัว</b> เพื่อใช้กล้องส่องขยายตรวจสอบหลักฐาน</div>
+      </div>
+      <div style="text-align:right;font-size:13px;">แก้ไขแล้ว: <b id="cnt" style="color:#38bdf8;">0/3</b> | คะแนน: <b id="sc" style="color:#10b981;">0</b></div>
+    </div>
+    <!-- ภาพฉากห้องครัว SVG สมจริง -->
+    <svg id="scene" viewBox="0 0 800 520" style="width:100%;height:100%;background:linear-gradient(#334155 60%, #1e293b 60%);">
+      <!-- ผนังกระเบื้องและหน้าต่าง -->
+      <rect x="40" y="30" width="720" height="270" fill="#475569" rx="6"/>
+      <rect x="70" y="55" width="160" height="110" fill="#bae6fd" stroke="#94a3b8" stroke-width="6"/>
+      <line x1="150" y1="55" x2="150" y2="165" stroke="#94a3b8" stroke-width="4"/>
+      <text x="400" y="52" fill="#cbd5e1" font-size="14" text-anchor="middle" font-weight="bold">พื้นที่เตรียมอาหารและล้างทำความสะอาด (คลิกจุดเสี่ยงเพื่อส่องขยาย)</text>
+      
+      <!-- จุดที่ 2: กองลังกระดาษชิดผนัง (ซ้ายล่าง) -->
+      <g id="obj-boxes" style="cursor:pointer;" onclick="openZone('boxes')">
+        <rect x="65" y="240" width="110" height="85" fill="#d97706" stroke="#92400e" stroke-width="3"/>
+        <rect x="85" y="175" width="85" height="65" fill="#f59e0b" stroke="#92400e" stroke-width="3"/>
+        <path d="M65 325 L80 310 L90 325 Z" fill="#1e293b"/>
+        <!-- ตัวหนู -->
+        <g id="rat-art" transform="translate(185,305)">
+          <ellipse cx="0" cy="0" rx="22" ry="11" fill="#64748b"/>
+          <circle cx="18" cy="-3" r="8" fill="#64748b"/>
+          <circle cx="14" cy="-10" r="5" fill="#94a3b8"/>
+          <path d="M-22 0 Q-45 -10 -55 5" stroke="#fda4af" stroke-width="3" fill="none"/>
+        </g>
+        <rect x="60" y="135" width="150" height="26" rx="13" fill="#dc2626"/>
+        <text x="135" y="152" fill="#fff" font-size="12" text-anchor="middle" font-weight="bold">❗ 1. กองลังชิดผนัง</text>
+      </g>
 
-three_js, orbit_js = get_3d_libs()
+      <!-- จุดที่ 3: อ่างล้างจานสแตนเลสและท่อน้ำ (ตรงกลาง) -->
+      <g id="obj-drain" style="cursor:pointer;" onclick="openZone('drain')">
+        <rect x="300" y="210" width="210" height="110" fill="#94a3b8" stroke="#64748b" stroke-width="3"/>
+        <rect x="315" y="220" width="180" height="20" fill="#cbd5e1"/>
+        <path d="M405 210 L405 175 Q405 160 420 160 L425 170" stroke="#e2e8f0" stroke-width="6" fill="none"/>
+        <!-- แอ่งน้ำขังและคราบไขมัน -->
+        <ellipse id="puddle-art" cx="405" cy="345" rx="95" ry="22" fill="#0284c7" opacity="0.75"/>
+        <!-- แมลงสาบ -->
+        <g id="roach-art" transform="translate(380,342)">
+          <ellipse cx="0" cy="0" rx="14" ry="7" fill="#78350f"/>
+          <path d="M12 -3 Q24 -12 30 -10 M12 3 Q24 12 30 10" stroke="#78350f" stroke-width="1.5" fill="none"/>
+        </g>
+        <rect x="320" y="125" width="170" height="26" rx="13" fill="#dc2626"/>
+        <text x="405" y="142" fill="#fff" font-size="12" text-anchor="middle" font-weight="bold">❗ 2. อ่างล้างจาน/ท่อน้ำ</text>
+      </g>
 
-html_body = '<div id="c" style="width:100%;height:730px;position:relative;background:#0f172a;color:#fff;font-family:sans-serif;overflow:hidden;border-radius:10px;"><div style="position:absolute;top:10px;left:10px;right:350px;background:rgba(15,23,42,.9);padding:10px;border-radius:8px;border:1px solid #334155;z-index:10"><b style="color:#38bdf8">🔬 5 ขั้นตอนจัดการพาหะ (3D)</b><div id="g" style="font-size:13px;margin-top:4px">👉 หมุนกล้อง แล้ว <b>คลิกตัวสัตว์/จุดเสี่ยง (ถังขยะ / กองลัง / อ่างล้างจาน)</b></div></div><div style="position:absolute;top:10px;right:10px;bottom:10px;width:330px;background:rgba(15,23,42,.95);padding:14px;border-radius:10px;border:1px solid #334155;overflow-y:auto;z-index:10"><h3 style="margin:0;color:#38bdf8">บันทึกนักสุขาภิบาล</h3><div style="font-size:13px;margin:6px 0">สำเร็จ: <b id="cnt">0/3</b> | คะแนน: <b id="sc" style="color:#10b981">0</b></div><hr style="border-color:#334155"><div id="p" style="font-size:13px;line-height:1.5"><b>หลัก 5 ขั้นตอน:</b><br>1.สำรวจ → 2.จำแนก → 3.สุขาภิบาล → 4.จัดการ ≥ 2 วิธี → 5.ประเมินผล<br><br>👈 คลิกตัวสัตว์/แมลง หรือจุดเสี่ยงในฉาก 3 มิติ</div></div></div>'
+      <!-- จุดที่ 1: จุดพักขยะเปิดฝา (ขวา) -->
+      <g id="obj-trash" style="cursor:pointer;" onclick="openZone('trash')">
+        <polygon points="610,220 700,220 690,330 620,330" fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+        <ellipse cx="655" cy="220" rx="45" ry="12" fill="#facc15"/>
+        <rect id="lid-art" x="685" y="185" width="75" height="12" rx="5" fill="#b91c1c" transform="rotate(35 685 185)"/>
+        <!-- ฝูงแมลงวัน -->
+        <g id="flies-art" fill="#0f172a">
+          <circle cx="635" cy="190" r="4"/><circle cx="660" cy="175" r="4"/><circle cx="680" cy="195" r="4"/><circle cx="650" cy="160" r="4"/>
+        </g>
+        <rect x="580" y="125" width="150" height="26" rx="13" fill="#dc2626"/>
+        <text x="655" y="142" fill="#fff" font-size="12" text-anchor="middle" font-weight="bold">❗ 3. ถังขยะเปิดฝา</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ฝั่งขวา: กล้องส่องขยาย + 5 ขั้นตอนจัดการพาหะ -->
+  <div style="flex:1;background:#1e293b;border-radius:12px;border:1px solid #334155;padding:16px;overflow-y:auto;display:flex;flex-direction:column;">
+    <h3 style="margin:0 0 8px 0;color:#38bdf8;">🔬 กล้องส่องขยาย & บันทึก 5 ขั้นตอน</h3>
+    <div id="panel" style="font-size:13.5px;line-height:1.55;">
+      <div style="background:#0f172a;padding:12px;border-radius:8px;border-left:4px solid #38bdf8;">
+        <b>ขั้นตอนการปฏิบัติงานอนามัยสิ่งแวดล้อม:</b><br>
+        1️⃣ <b>สำรวจ (Inspection):</b> ส่องขยายดูร่องรอยจริง<br>
+        2️⃣ <b>จำแนกชนิด (ID):</b> ระบุชนิดสัตว์/แมลงพาหะ<br>
+        3️⃣ <b>สุขาภิบาล (Sanitation):</b> ตัดอาหาร น้ำ ที่หลบซ่อน<br>
+        4️⃣ <b>จัดการ ≥ 2 วิธี:</b> ไม่ใช้สารเคมี + ใช้สารเคมี<br>
+        5️⃣ <b>ประเมินผล (Evaluation):</b> ติดตามผลหลังทำ
+      </div>
+      <p style="color:#fbbf24;margin-top:14px;">👈 คลิกที่จุดเสี่ยงป้ายสีแดงในภาพห้องครัวด้านซ้ายเพื่อเริ่มส่องขยายตรวจสอบ</p>
+    </div>
+  </div>
+</div>
+"""
 
 js_code = """
-var Z={trash:{n:"1. จุดพักขยะเปิดฝา",s:1,d:0,c:"เศษอาหารล้นถัง มีหนอนและฝูงแมลงวันหัวเขียวบินตอม",v:[["แมลงวัน (Flies)",1],["ยุงลาย",0]],h:"💡 สุขาภิบาล: แยกขยะเปียกมัดปากถุงสนิท และปิดฝาถังขยะให้มิดชิด",sc:[["มัดปากถุงขยะและปิดฝาถังมิดชิด",1,"ตัดแหล่งอาหาร ฝูงแมลงวันหายไปแล้ว!"],["ฉีดสเปรย์โดยไม่ปิดฝาถัง",0,"ผิดหลัก! กลิ่นอาหารจะดึงดูดแมลงวันมาเพิ่ม"]],m:"ไม่ใช้เคมี: มุ้งลวด/กับดักกาว | ใช้เคมี: เหยื่อพิษ Fly Bait ภายนอก",e:"ตรวจนับดัชนีแมลงวัน (Fly Grill Index ≤ 10)"},boxes:{n:"2. กองลังชิดผนัง",s:1,d:0,c:"รอยกัดแทะกล่องกระดาษ มูลดำหัวท้ายแหลม 1.5 ซม. และพบหนูวิ่ง",v:[["หนู (Rodents)",1],["แมลงสาบ",0]],h:"💡 สุขาภิบาล: รื้อกองลังรกชิดผนัง จัดของขึ้นชั้นสูงจากพื้น 30 ซม.",sc:[["รื้อกองลัง จัดของขึ้นชั้นสูง 30 ซม.",1,"ทำลายที่หลบซ่อน หนูหนีไปหมดแล้ว!"],["วางยาเบื่อใต้กองลังรกๆ",0,"ไม่เหมาะสม! หนูจะตายซุกส่งกลิ่นเน่า"]],m:"ไม่ใช้เคมี: อุดช่อง < 0.6 ซม. + กรงดัก | ใช้เคมี: เหยื่อพิษใน Bait Station",e:"ตรวจปริมาณเหยื่อและมูลหนูใหม่ใน 7-14 วัน"},drain:{n:"3. ท่อน้ำและอ่างล้างจาน",s:1,d:0,c:"คราบไขมันหนา พื้นเปียกแฉะ มูลคล้ายพริกไทยป่น และพบแมลงสาบไต่",v:[["แมลงสาบ (Cockroaches)",1],["ยุงก้นปล่อง",0]],h:"💡 สุขาภิบาล: ล้างคราบไขมัน ซ่อมน้ำรั่ว เช็ดพื้นแห้ง และอุดรอยแตก",sc:[["ล้างคราบไขมัน ซ่อมน้ำรั่ว เช็ดพื้นแห้ง",1,"ตัดแหล่งน้ำและไขมัน แมลงสาบหายไปแล้ว!"],["ฉีดสเปรย์ทับคราบไขมันหนา",0,"ไม่ยั่งยืน! ไขมันทำให้ยาเสื่อมฤทธิ์เร็ว"]],m:"ไม่ใช้เคมี: ฝาท่อกันแมลง + กับดักกาว | ใช้เคมี: หยอดเจลตามซอกมุม",e:"วางกับดักกาวสำรวจแมลงสาบหลังทำ 7 วัน"}};
-var cur=null,sc=0,cnt=0,c=document.getElementById("c"),sn=new THREE.Scene();sn.background=new THREE.Color(0x0f172a);
-var cm=new THREE.PerspectiveCamera(45,c.clientWidth/c.clientHeight,0.1,100);cm.position.set(7.5,6.8,8.5);
-var rn=new THREE.WebGLRenderer({antialias:true});rn.setSize(c.clientWidth,c.clientHeight);c.appendChild(rn.domElement);
-var ct=new THREE.OrbitControls(cm,rn.domElement);ct.maxPolarAngle=Math.PI/2-0.05;
-sn.add(new THREE.AmbientLight(0xffffff,0.7));var dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(6,11,6);sn.add(dl);
-var fl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x334155}));fl.rotation.x=-Math.PI/2;sn.add(fl);
-sn.add(new THREE.GridHelper(10,10,0x475569,0x1e293b));
-var ob=[];function addO(m,id){m.userData={id:id};sn.add(m);ob.push(m);}
-var bin=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.55,1.4,16),new THREE.MeshStandardMaterial({color:0xef4444}));bin.position.set(-3.2,0.7,2.2);addO(bin,"trash");
-var lid=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.68,0.12,16),new THREE.MeshStandardMaterial({color:0xb91c1c}));lid.position.set(-2.7,1.45,2.2);lid.rotation.z=-0.5;addO(lid,"trash");
-var flies=[];for(var i=0;i<8;i++){var fg=new THREE.Group(),fb=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshStandardMaterial({color:0x10b981})),fw=new THREE.Mesh(new THREE.PlaneGeometry(0.18,0.06),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));fg.add(fb,fw);fg.position.set(-3.2,1.8,2.2);addO(fg,"trash");flies.push({m:fg,a:i*0.8,r:0.4+Math.random()*0.4,y:1.6+Math.random()*0.5});}
-var b1=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.9,1.2),new THREE.MeshStandardMaterial({color:0xd97706}));b1.position.set(-3.6,0.45,-3.4);addO(b1,"boxes");
-var b2=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,0.9),new THREE.MeshStandardMaterial({color:0xb45309}));b2.position.set(-3.5,1.3,-3.5);b2.rotation.y=0.3;addO(b2,"boxes");
-var rats=[];for(var j=0;j<2;j++){var rg=new THREE.Group(),rb=new THREE.Mesh(new THREE.SphereGeometry(0.18,10,10),new THREE.MeshStandardMaterial({color:0x64748b}));rb.scale.set(1.6,0.8,0.9);var rh=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.25,8),new THREE.MeshStandardMaterial({color:0x64748b}));rh.rotation.z=-Math.PI/2;rh.position.x=0.3;var rt=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.01,0.45,6),new THREE.MeshStandardMaterial({color:0xfda4af}));rt.rotation.z=Math.PI/2;rt.position.x=-0.42;rg.add(rb,rh,rt);rg.position.set(-2.5,0.15,-2.8+j*0.8);addO(rg,"boxes");rats.push({m:rg,t:j*3,bx:-2.6});}
-var sk=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.1,1.2),new THREE.MeshStandardMaterial({color:0x94a3b8}));sk.position.set(2.2,0.55,-3.8);addO(sk,"drain");
-var pd=new THREE.Mesh(new THREE.CircleGeometry(1.15,24),new THREE.MeshStandardMaterial({color:0x0284c7,transparent:true,opacity:0.75}));pd.rotation.x=-Math.PI/2;pd.position.set(2.2,0.02,-2.5);addO(pd,"drain");
-var roaches=[];for(var k=0;k<5;k++){var cg=new THREE.Group(),cb=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8),new THREE.MeshStandardMaterial({color:0x78350f}));cb.scale.set(1.6,0.5,1);cg.add(cb);cg.position.set(1.5+k*0.35,0.06,-2.5);addO(cg,"drain");roaches.push({m:cg,t:k*1.3,cx:2.2,cz:-2.5});}
-var ry=new THREE.Raycaster(),ms=new THREE.Vector2();
-rn.domElement.addEventListener("pointerdown",function(e){var r=rn.domElement.getBoundingClientRect();ms.x=((e.clientX-r.left)/r.width)*2-1;ms.y=-((e.clientY-r.top)/r.height)*2+1;ry.setFromCamera(ms,cm);var h=ry.intersectObjects(ob,true);if(h.length){var o=h[0].object;while(o&&!o.userData.id)o=o.parent;if(o){cur=o.userData.id;ui();}}});
-window.ui=function(){var z=Z[cur],p=document.getElementById("p"),g=document.getElementById("g"),bx="background:#1e293b;padding:9px;border-radius:6px;margin:6px 0;border-left:3px solid #38bdf8;",bt="width:100%;text-align:left;padding:8px;margin:4px 0;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:6px;cursor:pointer;",pr="width:100%;padding:9px;margin:6px 0;background:#10b981;color:#064e3b;font-weight:bold;border:none;border-radius:6px;cursor:pointer;";if(z.d){p.innerHTML='<div style="'+bx+'">✅ <b>'+z.n+'</b> จัดการครบ 5 ขั้นตอนแล้ว</div>';return;}var h='<b style="color:#fbbf24">📍 '+z.n+' (ขั้น '+z.s+'/5)</b>';if(z.s==1){g.innerHTML="👉 ขั้น 1 (สำรวจ): อ่านหลักฐานแล้วกดไปขั้น 2";h+='<div style="'+bx+'">🔍 '+z.c+'</div><button style="'+pr+'" onclick="nx(10)">ไปขั้น 2 (จำแนกชนิด) ➡️</button>';}else if(z.s==2){g.innerHTML="👉 ขั้น 2 (จำแนกชนิด): ระบุพาหะนำโรค";z.v.forEach(function(x,i){h+='<button style="'+bt+'" onclick="cv('+i+')">🦠 '+x[0]+'</button>';});}else if(z.s==3){g.innerHTML="👉 ขั้น 3 (สุขาภิบาล): อ่านคำแนะนำแล้วเลือกวิธีแก้ไข";h+='<div style="'+bx+';color:#a7f3d0">'+z.h+'</div>';z.sc.forEach(function(x,i){h+='<button style="'+bt+'" onclick="cs('+i+')">🧹 '+x[0]+'</button>';});}else if(z.s==4){g.innerHTML="👉 ขั้น 4 (จัดการ ≥ 2 วิธี): ยืนยันมาตรการผสมผสาน";h+='<div style="'+bx+'">⚙️ '+z.m+'</div><button style="'+pr+'" onclick="nx(15)">ดำเนินการทั้ง 2 วิธี ➡️</button>';}else if(z.s==5){g.innerHTML="👉 ขั้น 5 (ประเมินผล): ยืนยันการติดตามผล";h+='<div style="'+bx+'">📊 '+z.e+'</div><button style="'+pr+'" onclick="fn()">ยืนยันประเมินผล ✅</button>';}p.innerHTML=h;};
-window.nx=function(n){sc+=n;document.getElementById("sc").innerText=sc;Z[cur].s++;ui();};
-window.cv=function(i){if(Z[cur].v[i][1]){alert("✅ ถูกต้อง!");nx(10);}else alert("❌ ลองสังเกตตัวสัตว์/แมลงและหลักฐานอีกครั้ง");};
-window.cs=function(i){var x=Z[cur].sc[i];if(x[1]){alert("✅ "+x[2]);if(cur=="trash"){lid.position.set(-3.2,1.45,2.2);lid.rotation.z=0;bin.material.color.setHex(0x10b981);flies.forEach(function(f){f.m.visible=false;});}if(cur=="boxes"){b1.position.set(-3.4,0.75,-3.2);b2.position.set(-3.4,1.6,-3.2);b2.rotation.y=0;b1.material.color.setHex(0x38bdf8);rats.forEach(function(r){r.m.visible=false;});}if(cur=="drain"){pd.visible=false;sk.material.color.setHex(0x10b981);roaches.forEach(function(r){r.m.visible=false;});}nx(15);}else alert("⚠️ "+x[2]);};
-(function lp(){requestAnimationFrame(lp);flies.forEach(function(f){if(f.m.visible){f.a+=0.025;f.m.position.x=-3.2+Math.cos(f.a)*f.r;f.m.position.z=2.2+Math.sin(f.a)*f.r;f.m.position.y=f.y+Math.sin(f.a*2)*0.05;}});rats.forEach(function(r){if(r.m.visible){r.t+=0.012;var nx=r.bx+Math.sin(r.t)*0.7;r.m.rotation.y=Math.cos(r.t)>0?0:Math.PI;r.m.position.x=nx;}});roaches.forEach(function(r){if(r.m.visible){r.t+=0.015;r.m.position.x=r.cx+Math.cos(r.t)*0.6;r.m.position.z=r.cz+Math.sin(r.t*1.3)*0.5;r.m.rotation.y=-r.t+Math.PI/2;}});ct.update();rn.render(sn,cm);})();
-(function lp(){requestAnimationFrame(lp);flies.forEach(function(f){if(f.m.visible){f.a+=0.08;f.m.position.x=-3.2+Math.cos(f.a)*f.r;f.m.position.z=2.2+Math.sin(f.a)*f.r;f.m.position.y=f.y+Math.sin(f.a*2)*0.1;}});rats.forEach(function(r){if(r.m.visible){r.t+=0.04;r.m.rotation.y=Math.cos(r.t)>0?0:Math.PI;r.m.position.x=r.bx+Math.sin(r.t)*0.7;}});roaches.forEach(function(r){if(r.m.visible){r.t+=0.06;r.m.position.x=r.cx+Math.cos(r.t)*0.7;r.m.position.z=r.cz+Math.sin(r.t*1.3)*0.6;r.m.rotation.y=-r.t;}});ct.update();rn.render(sn,cm);})();
-"""
-open_s, close_s = "<scr" + "ipt>", "</scr" + "ipt>"
-components.html(html_body + open_s + three_js + "\n" + orbit_js + "\n" + js_code + close_s, height=760, scrolling=False)
+const DATA = {
+  boxes: {
+    title: "จุดที่ 1: กองลังกระดาษชิดผนัง", step: 1, done: false,
+    zoomSvg: '<svg viewBox="0 0 260 110" style="width:100%;background:#0f172a;border-radius:8px;border:1px solid #475569;"><rect x="15" y="15" width="100" height="80" fill="#d97706"/><polygon points="115,95 95,75 115,70" fill="#0f172a"/><ellipse cx="165" cy="75" rx="28" ry="14" fill="#64748b"/><circle cx="188" cy="70" r="10" fill="#64748b"/><path d="M137 75 Q110 60 100 80" stroke="#fda4af" stroke-width="3" fill="none"/><ellipse cx="145" cy="95" rx="6" ry="2.5" fill="#000"/><ellipse cx="160" cy="98" rx="6" ry="2.5" fill="#000"/><text x="130" y="25" fill="#fbbf24" font-size="11">🔍 ภาพขยาย: รอยแทะลัง + มูลหัวท้ายแหลม 1.5 ซม.</text></svg>',
+    clue: "พบรอยกัดแทะมุมกล่องกระดาษ เม็ดมูลสีดำเรียวยาวหัวท้ายแหลมขนาด 1.5 ซม. และพบหนูอาศัยตามซอก",
+    vec: [["หนูนอร์เวย์ / หนูท้องขาว (Rodents)", 1], ["แมลงสาบเยอรมัน (Cockroaches)", 0]],
+    sanTip: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ทำลายที่หลบซ่อน):</b> รื้อกองลังกระดาษรกชิดผนัง จัดวางวัตถุดิบบนชั้นสูงจากพื้น 15-30 ซม. และเว้นระยะห่างจากผนัง",
+    sanOpt: [["รื้อกองลัง จัดของขึ้นชั้นสูงจากพื้น 30 ซม. ห่างผนัง", 1, "ทำลายแหล่งหลบซ่อน หนูไม่มีที่ทำรังแล้ว!"], ["วางยาเบื่อหนูไว้ใต้กองลังรกๆ", 0, "ผิดหลัก! หนูจะตายซุกใต้กองลังส่งกลิ่นเน่า"]],
+    ctrl: "1) ไม่ใช้สารเคมี: อุดช่องโหว่ < 0.6 ซม. + วางกรงดักหนู<br>2) ใช้สารเคมี: วางเหยื่อพิษในกล่อง Bait Station ที่มิดชิด",
+    eval: "ตรวจเช็กปริมาณเหยื่อที่ถูกกินและสำรวจร่องรอยมูลหนูใหม่ใน 7-14 วัน"
+  },
+  drain: {
+    title: "จุดที่ 2: อ่างล้างจานและท่อระบายน้ำ", step: 1, done: false,
+    zoomSvg: '<svg viewBox="0 0 260 110" style="width:100%;background:#0f172a;border-radius:8px;border:1px solid #475569;"><ellipse cx="130" cy="70" rx="90" ry="25" fill="#0284c7" opacity="0.6"/><ellipse cx="110" cy="68" rx="22" ry="11" fill="#78350f"/><path d="M130 63 Q155 45 170 50 M130 73 Q155 90 170 85" stroke="#92400e" stroke-width="2" fill="none"/><rect x="175" y="75" width="14" height="8" rx="3" fill="#451a03"/><text x="130" y="25" fill="#fbbf24" font-size="11">🔍 ภาพขยาย: คราบไขมัน + แมลงสาบ + ปลอกไข่ (Ootheca)</text></svg>',
+    clue: "พบคราบไขมันหนา พื้นเปียกแฉะ เม็ดมูลเล็กคล้ายเม็ดพริกไทยป่น และปลอกไข่สีน้ำตาลตามซอกท่อ",
+    vec: [["แมลงสาบ (Cockroaches)", 1], ["ยุงลายบ้าน (Aedes aegypti)", 0]],
+    sanTip: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ตัดแหล่งน้ำและคราบไขมัน):</b> ล้างคราบไขมันในรางระบายน้ำ ซ่อมจุดน้ำรั่ว เช็ดพื้นครัวให้แห้งสนิท และอุดรอยแตก",
+    sanOpt: [["ล้างคราบไขมัน ซ่อมน้ำรั่ว เช็ดพื้นแห้ง และอุดรอยแตก", 1, "ตัดแหล่งน้ำและคราบไขมัน แมลงสาบหายไปแล้ว!"], ["ฉีดสเปรย์กำจัดแมลงทับคราบไขมันหนาๆ", 0, "ไม่ยั่งยืน! คราบไขมันเคลือบสารเคมีทำให้เสื่อมฤทธิ์เร็ว"]],
+    ctrl: "1) ไม่ใช้สารเคมี: ติดตั้งฝาท่อกันแมลงย้อนกลับ + กับดักกาว<br>2) ใช้สารเคมี: หยอดเจลกำจัดแมลงสาบตามซอกมุมอับ",
+    eval: "วางกับดักกาวสำรวจจำนวนแมลงสาบหลังดำเนินการ 7 วัน"
+  },
+  trash: {
+    title: "จุดที่ 3: จุดพักขยะและเศษอาหาร", step: 1, done: false,
+    zoomSvg: '<svg viewBox="0 0 260 110" style="width:100%;background:#0f172a;border-radius:8px;border:1px solid #475569;"><ellipse cx="130" cy="85" rx="85" ry="18" fill="#facc15"/><circle cx="105" cy="50" r="8" fill="#10b981"/><ellipse cx="105" cy="42" rx="10" ry="4" fill="#cbd5e1"/><circle cx="155" cy="45" r="8" fill="#10b981"/><ellipse cx="155" cy="37" rx="10" ry="4" fill="#cbd5e1"/><text x="130" y="22" fill="#fbbf24" font-size="11">🔍 ภาพขยาย: เศษอาหารเปิดฝา + แมลงวันหัวเขียวตอม</text></svg>',
+    clue: "พบเศษอาหารล้นถังขยะที่เปิดฝา มีตัวหนอนแมลงวันและฝูงแมลงวันหัวเขียวบินตอมจำนวนมาก",
+    vec: [["แมลงวันบ้าน/แมลงวันหัวเขียว (Flies)", 1], ["ปลวกไม้แห้ง (Termites)", 0]],
+    sanTip: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ตัดแหล่งอาหารและที่วางไข่):</b> คัดแยกขยะเปียกใส่ถุงดำมัดปากให้สนิท ปิดฝาถังขยะมิดชิด และล้างพื้นที่ไม่ให้มีกลิ่น",
+    sanOpt: [["คัดแยกขยะ มัดปากถุง และปิดฝาถังขยะให้มิดชิด", 1, "ตัดแหล่งอาหารและกลิ่นดึงดูด ฝูงแมลงวันหายไปแล้ว!"], ["ฉีดพ่นสเปรย์ฆ่าแมลงโดยไม่ปิดฝาถังขยะ", 0, "ผิดหลัก! กลิ่นอาหารจะดึงดูดแมลงวันฝูงใหม่เข้ามาอีก"]],
