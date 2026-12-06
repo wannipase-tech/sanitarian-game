@@ -8,7 +8,6 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# ปรับแต่ง CSS ของ Streamlit ให้แสดงผลเต็มหน้าจอสวยงาม
 st.markdown("""
     <style>
         .block-container {
@@ -23,7 +22,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# โค้ด HTML + Three.js (3D Engine) + ระบบเกม 5 ขั้นตอน
 html_3d_game = """
 <!DOCTYPE html>
 <html lang="th">
@@ -35,7 +33,6 @@ html_3d_game = """
   body { margin: 0; overflow: hidden; background: #0f172a; color: #f8fafc; }
   #canvas-container { width: 100vw; height: 92vh; position: relative; }
   
-  /* แถบภารกิจด้านบน */
   #top-bar {
     position: absolute; top: 12px; left: 12px; right: 390px;
     background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px);
@@ -45,7 +42,6 @@ html_3d_game = """
   .badge { background: #0284c7; color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
   #guide-text { margin: 6px 0 0 0; font-size: 14px; color: #e2e8f0; }
 
-  /* แผงควบคุมด้านขวา */
   #side-panel {
     position: absolute; top: 12px; right: 12px; bottom: 12px; width: 365px;
     background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px);
@@ -57,7 +53,6 @@ html_3d_game = """
   h3 { font-size: 15px; margin: 10px 0 6px 0; color: #fbbf24; }
   p { font-size: 13px; line-height: 1.5; color: #cbd5e1; margin: 4px 0; }
 
-  /* แถบ 5 ขั้นตอน */
   .steps-bar { display: flex; gap: 4px; margin-bottom: 12px; }
   .step-dot {
     flex: 1; text-align: center; font-size: 11px; padding: 5px 2px;
@@ -66,7 +61,6 @@ html_3d_game = """
   .step-dot.active { background: #0284c7; color: #fff; font-weight: 600; border-color: #38bdf8; }
   .step-dot.done { background: #059669; color: #fff; border-color: #10b981; }
 
-  /* ปุ่มกดและกล่องข้อมูล */
   .info-box {
     background: #1e293b; border-left: 4px solid #38bdf8;
     padding: 10px; border-radius: 6px; margin: 8px 0; font-size: 13px;
@@ -88,7 +82,6 @@ html_3d_game = """
   }
   button.primary-btn:hover { background: #34d399; }
 
-  /* ป้ายลอยบนวัตถุ 3D */
   .marker-label {
     position: absolute; background: rgba(220, 38, 38, 0.9); color: white;
     padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
@@ -116,7 +109,6 @@ html_3d_game = """
 
   <div id="controls-hint">🖱️ คลิกซ้ายลาก: หมุนมุมกล้อง | 🔄 ลูกกลิ้งเมาส์: ซูมเข้า-ออก | 👆 คลิกวัตถุ: ตรวจสอบ/แก้ไข</div>
 
-  <!-- ป้ายชื่อวัตถุ 3D -->
   <div id="label-trash" class="marker-label">❗ 1. จุดพักขยะเปิดฝา</div>
   <div id="label-boxes" class="marker-label">❗ 2. กองลังกระดาษชิดผนัง</div>
   <div id="label-drain" class="marker-label">❗ 3. ท่อระบายน้ำและอ่างล้างจาน</div>
@@ -143,7 +135,6 @@ html_3d_game = """
 </div>
 
 <script>
-  // --- ข้อมูลจุดเสี่ยงทั้ง 3 จุดตามหลัก 5 ขั้นตอน ---
   const ZONES = {
     trash: {
       id: "trash",
@@ -202,3 +193,13 @@ html_3d_game = """
         { text: "ฉีดสเปรย์กำจัดแมลงลงในท่อที่มีคราบไขมันหนา", correct: false, msg: "ไม่ยั่งยืน! คราบไขมันจะเคลือบสารเคมีทำให้เสื่อมฤทธิ์เร็ว และแมลงสาบจะหนีไปซ่อนในรอยแตก" }
       ],
       nonChem: "ติดตั้งฝาปิดท่อระบายน้ำชนิดกันกลิ่น/กันแมลงย้อนกลับ และวางกับดักกาว",
+      chem: "หยอดเจลกำจัดแมลงสาบ (Cockroach Gel Bait) ตามซอกมุมอับที่ปลอดภัยจากอาหาร",
+      evalText: "สุ่มวางกับดักกาวสำรวจจำนวนแมลงสาบหลังดำเนินการ 1 สัปดาห์"
+    }
+  };
+
+  let activeZoneId = null;
+  let score = 0;
+  let solvedCount = 0;
+
+  const container = document.getElementById('canvas-container');
