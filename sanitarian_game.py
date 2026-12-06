@@ -195,11 +195,13 @@ with st.container(border=True):
             st.session_state.steps[z] = 5
             st.rerun()
 
-    elif cur_step == 5:
+        elif cur_step == 5:
         st.subheader(f"ขั้นที่ 5: ติดตามประเมินผล ({z})")
         st.info(f"📊 **แผนการติดตามประเมินผล:** {DATA[z]['eval']}")
-               if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary"):
+        if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary"):
             st.session_state.score += 10
+            st.session_state.steps[z] = 6
+            st.rerun()
             st.session_state.steps[z] = 6
             st.rerun()
 
