@@ -4,6 +4,9 @@ import streamlit.components.v1 as components
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
+u1 = "https://cloudflare.com"
+u2 = "https://jsdelivr.net"
+
 js = """
 document.body.style.cssText="margin:0;overflow:hidden;background:#0f172a;color:#fff;font-family:sans-serif";
 document.body.innerHTML='<div id="c" style="width:100%;height:730px;position:relative"><div style="position:absolute;top:10px;left:10px;right:350px;background:rgba(15,23,42,.9);padding:10px;border-radius:8px;border:1px solid #334155"><b style="color:#38bdf8">🔬 5 ขั้นตอนจัดการพาหะ (3D)</b><div id="g" style="font-size:13px;margin-top:4px">👉 หมุนกล้องแล้ว <b>คลิกวัตถุ 3 มิติ (ถังขยะ / กองลัง / อ่างล้างจาน)</b></div></div><div style="position:absolute;top:10px;right:10px;bottom:10px;width:330px;background:rgba(15,23,42,.95);padding:14px;border-radius:10px;border:1px solid #334155;overflow-y:auto"><h3 style="margin:0;color:#38bdf8">บันทึกนักสุขาภิบาล</h3><div style="font-size:13px;margin:6px 0">สำเร็จ: <b id="cnt">0/3</b> | คะแนน: <b id="sc" style="color:#10b981">0</b></div><hr style="border-color:#334155"><div id="p" style="font-size:13px;line-height:1.5"><b>หลัก 5 ขั้นตอน:</b><br>1.สำรวจ → 2.จำแนก → 3.สุขาภิบาล → 4.จัดการ ≥ 2 วิธี → 5.ประเมินผล<br><br>👈 คลิกจุดเสี่ยงในฉาก 3 มิติ</div></div></div>';
@@ -14,7 +17,7 @@ drain:{n:"3. ท่อน้ำและอ่างล้างจาน",s:1,d
 };
 var cur=null,sc=0,cnt=0;
 function ld(u,f){var s=document.createElement("script");s.src=u;s.onload=f;document.head.appendChild(s);}
-ld("https://cloudflare.com",function(){ld("https://jsdelivr.net",go3d);});
+ld("__U1__",function(){ld("__U2__",go3d);});
 function go3d(){
 var c=document.getElementById("c"),sn=new THREE.Scene();sn.background=new THREE.Color(0x0f172a);
 var cm=new THREE.PerspectiveCamera(45,c.clientWidth/c.clientHeight,0.1,100);cm.position.set(7,6.5,8.5);
@@ -53,5 +56,5 @@ window.cs=i=>{var x=Z[cur].sc[i];if(x[1]){alert("✅ "+x[2]);if(cur=="trash"){li
 window.fn=()=>{Z[cur].d=1;sc+=10;cnt++;document.getElementById("sc").innerText=sc;document.getElementById("cnt").innerText=cnt+"/3";if(cnt==3)document.getElementById("g").innerHTML="🎉 <b>ภารกิจสำเร็จครบทั้ง 3 จุด!</b>";ui();};
 (function lp(){requestAnimationFrame(lp);ct.update();rn.render(sn,cm);})();}
 """
-
-components.html("<" + "script>" + js + "<" + "/script>", height=750, scrolling=False)
+final_js = js.replace("__U1__", u1).replace("__U2__", u2)
+components.html("<" + "script>" + final_js + "<" + "/script>", height=750, scrolling=False)
