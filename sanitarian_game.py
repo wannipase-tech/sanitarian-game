@@ -4,8 +4,8 @@ import streamlit.components.v1 as components
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-s1 = '<scr' + 'ipt src="https://cdnjs.' + 'https://cloudflare.com"></scr' + 'ipt>'
-s2 = '<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></scr' + 'ipt>'
+s1 = '<scr' + 'ipt src="https://unpkg.com"></scr' + 'ipt>'
+s2 = '<scr' + 'ipt src="https://unpkg.com"></scr' + 'ipt>'
 
 html_body = """
 <div id="c" style="width:100%;height:730px;position:relative;background:#0f172a;color:#fff;font-family:sans-serif;overflow:hidden;border-radius:10px;">
