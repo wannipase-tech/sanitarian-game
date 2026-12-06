@@ -4,8 +4,8 @@ import streamlit.components.v1 as components
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-u1 = "https://cloudflare.com" + "/ajax/libs/three.js/r128/three.min.js"
-u2 = "https://jsdelivr.net" + "/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
+u1 = "https://" + "cdnjs." + "https://cloudflare.com"
+u2 = "https://" + "cdn." + "jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"
 
 js = """
 document.body.style.cssText="margin:0;overflow:hidden;background:#0f172a;color:#fff;font-family:sans-serif";
