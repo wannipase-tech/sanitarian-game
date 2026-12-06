@@ -4,8 +4,8 @@ import streamlit.components.v1 as components
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-code = """
-<div id="c" style="width:100vw;height:90vh;position:relative;background:#0f172a;color:#fff;font-family:sans-serif;overflow:hidden;">
+game_html = """
+<div id="c" style="width:100%;height:740px;position:relative;background:#0f172a;color:#fff;font-family:sans-serif;overflow:hidden;border-radius:10px;">
   <div style="position:absolute;top:10px;left:10px;right:360px;background:rgba(15,23,42,.9);border:1px solid #334155;border-radius:10px;padding:10px 15px;z-index:10;">
     <b style="color:#38bdf8;">🔬 ภารกิจ 5 ขั้นตอนจัดการพาหะนำโรค (3D)</b>
     <div id="g" style="font-size:13px;margin-top:4px;">👉 หมุนกล้อง (คลิกลาก) แล้ว <b>คลิกวัตถุในฉาก 3 มิติ (ถังขยะ / กองลัง / อ่างล้างจาน)</b> เพื่อเริ่มสำรวจ</div>
@@ -71,6 +71,3 @@ window.chkV=i=>{if(Z[cur].v[i][1]){alert("✅ ถูกต้อง! (+10 คะ
 window.chkS=i=>{const x=Z[cur].sc[i];if(x[1]){alert("✅ "+x[2]+" (+15 คะแนน)");if(cur==="trash"){lid.position.set(-3.5,1.45,2.5);lid.rotation.z=0;bin.material.color.setHex(0x10b981);}else if(cur==="boxes"){b1.position.set(-3.5,0.65,-3.2);b2.position.set(-3.5,1.5,-3.2);b2.rotation.y=0;b1.material.color.setHex(0x38bdf8);}else if(cur==="drain"){pud.visible=false;sink.material.color.setHex(0x10b981);}nxt(15);}else alert("⚠️ "+x[2]);};
 window.fin=()=>{Z[cur].done=true;score+=10;doneCnt++;document.getElementById("sc").innerText=score;document.getElementById("cnt").innerText=doneCnt+"/3";if(doneCnt===3){document.getElementById("g").innerHTML="🎉 <b>ภารกิจสำเร็จสมบูรณ์!</b> จัดการครบทั้ง 3 จุดตามหลัก 5 ขั้นตอนแล้ว";document.getElementById("p").innerHTML='<div style="background:rgba(16,185,129,.15);border:1px solid #10b981;padding:10px;border-radius:8px;color:#a7f3d0;"><b>🏆 เยี่ยมมาก!</b> ดำเนินการครบตามมาตรฐานอนามัยสิ่งแวดล้อม</div><button style="width:100%;padding:10px;margin-top:8px;background:#10b981;color:#064e3b;font-weight:bold;border:none;border-radius:6px;cursor:pointer;" onclick="location.reload()">🔄 เริ่มภารกิจใหม่</button>';}else{document.getElementById("g").innerHTML="👉 เหลืออีก "+(3-doneCnt)+" จุด คลิกเลือกจุดเสี่ยงถัดไปในฉาก 3 มิติ";ui();}};
 function anim(){requestAnimationFrame(anim);ctrl.update();ren.render(scn,cam);}anim();
-</script>
-"""
-
