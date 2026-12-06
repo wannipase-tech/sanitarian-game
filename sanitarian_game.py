@@ -1,125 +1,71 @@
-import base64
 import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(page_title="3D Sanitarian Mission", page_icon="🔬", layout="wide")
 st.markdown("<style>.block-container{padding:0.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
-html_content = """<!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="UTF-8">
-<link href="https://googleapis.com" rel="stylesheet">
+game_html = """<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
 <script src="https://cloudflare.com"></script>
 <script src="https://jsdelivr.net"></script>
-</head>
-<body>
-<div id="app"></div>
-</body>
-</html>"""
-
-b64_game = (
-    "PCFET0NUWVBFIGh0bWw+PGh0bWwgbGFuZz0idGgiPjxoZWFkPjxtZXRhIGNoYXJzZXQ9IlVURi04Ij4"
-    "KPGxpbmsgaHJlZj0iaHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3MyP2ZhbWlseT1Qcm9tcHQ6"
-    "d2dodEAzMDA7NDAwOzYwMDs3MDAmZGlzcGxheT1zd2FwIiByZWw9InN0eWxlc2hlZXQiPgo8c2NyaXB0I"
-    "HNyYz0iaHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvdGhyZWUuanMvcjEyOC90aH"
-    "JlZS5taW4uanMiPjwvc2NyaXB0Pgo8c2NyaXB0IHNyYz0iaHR0cHM6Ly9jZG4uanNkZWxpdnIubmV0L25"
-    "wbS90aHJlZUAwLjEyOC4wL2V4YW1wbGVzL2pzL2NvbnRyb2xzL09yYml0Q29udHJvbHMuanMiPjwvc2Ny"
-    "aXB0Pgo8c3R5bGU+Cip7Ym94LXNpemluZzpib3JkZXItYm94O2ZvbnQtZmFtaWx5OidQcm9tcHQnLHNhb"
-    "nMtc2VyaWY7fQpib2R5e21hcmdpbjowO292ZXJmbG93OmhpZGRlbjtiYWNrZ3JvdW5kOiMwZjE3MmE7Y2"
-    "9sb3I6I2Y4ZmFmYzt9CiNjYW52YXMtY29udGFpbmVye3dpZHRoOjEwMHZ3O2hlaWdodDo5MnZoO3Bvc2l"
-    "0aW9uOnJlbGF0aXZlO30KI3RvcC1iYXJ7cG9zaXRpb246YWJzb2x1dGU7dG9wOjEycHg7bGVmdDoxMnB4"
-    "O3JpZ2h0OjM5MHB4O2JhY2tncm91bmQ6cmdiYSgxNSwyMyw0MiwwLjkpO2JvcmRlcjoxcHggc29saWQgI"
-    "zMzNDE1NTtib3JkZXItcmFkaXVzOjEycHg7cGFkZGluZzoxMnB4IDE4cHg7ei1pbmRleDoxMDt9Ci5iYW"
-    "RnZXtiYWNrZ3JvdW5kOiMwMjg0Yzc7Y29sb3I6d2hpdGU7cGFkZGluZzozcHggMTBweDtib3JkZXItcmF"
-    "kaXVzOjIwcHg7Zm9udC1zaXplOjEycHg7Zm9udC13ZWlnaHQ6NjAwO30KI2d1aWRlLXRleHR7bWFyZ2lu"
-    "OjZweCAwIDAgMDtmb250LXNpemU6MTRweDtjb2xvcjojZTJlOGYwO30KI3NpZGUtcGFuZWx7cG9zaXRpb"
-    "246YWJzb2x1dGU7dG9wOjEycHg7cmlnaHQ6MTJweDtib3R0b206MTJweDt3aWR0aDozNjVweDtiYWNrZ3"
-    "JvdW5kOnJnYmEoMTUsMjMsNDIsMC45NCk7Ym9yZGVyOjFweCBzb2xpZCAjMzM0MTU1O2JvcmRlci1yYWR"
-    "pdXM6MTRweDtwYWRkaW5nOjE2cHg7ei1pbmRleDoxMDtvdmVyZmxvdy15OmF1dG87fQpoMntmb250LXNp"
-    "emU6MThweDttYXJnaW46MCAwIDhweCAwO2NvbG9yOiMzOGJkZjg7fQpoM3tmb250LXNpemU6MTVweDttY"
-    "XJnaW46MTBweCAwIDZweCAwO2NvbG9yOiNmYmJmMjQ7fQpwemtmb250LXNpemU6MTNweDtsaW5lLWhlaW"
-    "dodDoxLjU7Y29sb3I6I2NiZDVlMTttYXJnaW46NHB4IDA7fQouc3RlcHMtYmFye2Rpc3BsYXk6ZmxleDt"
-    "nYXA6NHB4O21hcmdpbi1ib3R0b206MTJweDt9Ci5zdGVwLWRvdHtmbGV4OjE7dGV4dC1hbGlnbjpjZW50"
-    "ZXI7Zm9udC1zaXplOjExcHg7cGFkZGluZzo1cHggMnB4O2JhY2tncm91bmQ6IzFlMjliMztib3JkZXItc"
-    "mFkaXVzOjZweDtjb2xvcjojNjQ3NDhiO2JvcmRlcjoxcHggc29saWQgIzMzNDE1NTt9Ci5zdGVwLWRvdC"
-    "5hY3RpdmV7YmFja2dyb3VuZDojMDI4NGM3O2NvbG9yOiNmZmY7Zm9udC13ZWlnaHQ6NjAwO2JvcmRlci1"
-    "jb2xvcjojMzhiZGY4O30KLnN0ZXAtZG90LmRvbmV7YmFja2dyb3VuZDojMDU5NjY5O2NvbG9yOiNmZmY7"
-    "Ym9yZGVyLWNvbG9yOiMxMGI5ODE7fQouaW5mby1ib3h7YmFja2dyb3VuZDojMWUyOWIzO2JvcmRlci1sZ"
-    "WZ0OjRweCBzb2xpZCAjMzhiZGY4O3BhZGRpbmc6MTBweDtib3JkZXItcmFkaXVzOjZweDttYXJnaW46OH"
-    "B4IDA7Zm9udC1zaXplOjEzcHg7fQouc2FuaXRhdGlvbi1ndWlkZXtiYWNrZ3JvdW5kOnJnYmEoMTYsMTg"
-    "1LDEyOSwwLjE1KTtib3JkZXI6MXB4IHNvbGlkICMxMGI5ODE7cGFkZGluZzoxMHB4O2JvcmRlci1yYWRp"
-    "dXM6OHB4O21hcmdpbjo4cHggMDtmb250LXNpemU6MTIuNXB4O2NvbG9yOiNhN2YzZDA7fQpCdXR0b24uY"
-    "WN0aW9uLWJ0bixidXR0b24uYWN0aW9uLWJ0bnt3aWR0aDoxMDAlO3RleHQtYWxpZ246bGVmdDtwYWRkaW"
-    "5nOjEwcHggMTJweDttYXJnaW46NXB4IDA7YmFja2dyb3VuZDojMWUyOWIzO2NvbG9yOiNmOGZhZmM7Ym9"
-    "yZGVyOjFweCBzb2xpZCAjNDc1NTY5O2JvcmRlci1yYWRpdXM6OHB4O2N1cnNvcjpwb2ludGVyO2ZvbnQt"
-    "c2l6ZToxM3B4O30KYnV0dG9uLmFjdGlvbi1idG46aG92ZXJ7YmFja2dyb3VuZDojMDI4NGM3O2JvcmRlc"
-    "i1jb2xvcjojMzhiZGY4O30KYnV0dG9uLnByaW1hcnktYnRue3dpZHRoOjEwMCU7cGFkZGluZzoxMXB4O2"
-    "1hcmdpbi10b3A6MTBweDtiYWNrZ3JvdW5kOiMxMGI5ODE7Y29sb3I6IzA2NGUzYjtmb250LXdlaWdodDo"
-    "3MDA7Ym9yZGVyOm5vbmU7Ym9yZGVyLXJhZGl1czo4cHg7Y3Vyc29yOnBvaW50ZXI7Zm9udC1zaXplOjE0"
-    "cHg7fQoubWFya2VyLWxhYmVse3Bvc2l0aW9uOmFic29sdXRlO2JhY2tncm91bmQ6cmdiYSgyMjAsMzgsM"
-    "zgsMC45KTtjb2xvcjp3aGl0ZTtwYWRkaW5nOjRweCAxMHB4O2JvcmRlci1yYWRpdXM6MTJweDtmb250LX"
-    "NpemU6MTJweDtmb250LXdlaWdodDo2MDA7cG9pbnRlci1ldmVudHM6bm9uZTt0cmFuc2Zvcm06dHJhbnN"
-    "sYXRlKC01MCUsLTEwMCUpO2JvcmRlcjoxcHggc29saWQgI2ZjYTVhNTt9Ci5tYXJrZXItbGFiZWwuc29s"
-    "dmVke2JhY2tncm91bmQ6cmdiYSg1LDE1MCwxMDUsMC45KTtib3JkZXItY29sb3I6IzZlZTdiNzt9CiNjb"
-    "250cm9scy1oaW50e3Bvc2l0aW9uOmFic29sdXRlO2JvdHRvbToxNHB4O2xlZnQ6MTRweDtiYWNrZ3JvdW"
-    "5kOnJnYmEoMTUsMjMsNDIsMC44KTtwYWRkaW5nOjZweCAxMnB4O2JvcmRlci1yYWRpdXM6OHB4O2ZvbnQ"
-    "tc2l6ZToxMnB4O2NvbG9yOiM5NGEzYjg7fQo8L3N0eWxlPjwvaGVhZD48Ym9keT4KPGRpdiBpZD0iY2Fu"
-    "dmFzLWNvbnRhaW5lciI+CiAgPGRpdiBpZD0idG9wLWJhciI+CiAgICA8c3BhbiBjbGFzcz0iYmFkZ2UiP"
-    "uC4oOC4suC4o+C4geC4tOC4iOC4peC4h+C4nuC4t+C5ieC4meC4l+C4teC5iOC4leC4o+C4p+C4iOC4qu"
-    "C4uOC4guC4suC4oOC4tOC4muC4suC4peC5guC4o+C4h+C4reC4suC4q+C4suC4oyAoM0QgU2ltdWxhdGlv"
-    "bik8L3NwYW4+CiAgICA8cCBpZD0iZ3VpZGUtdGV4dCI+8J+RiSA8Yj7guITguLPguYHguJnguLDguJngu"
-    "LPguLo6PC9iPiDguKvguKHguLjguJnguIHguKXguYnguK3guIfguKrguLPguKPguKfguIjguKvguYnguK"
-    "3guIfguITguKPguLHguKcg4LmB4Lil4LmJ4LinIDxiPuC4hOC4peC4tOC4geC4l+C4teC5iOC4p+C4seC"
-    "4leC4luC4uOC4l+C4teC5iOC4oeC4teC4m+C5ieC4suC4ouC4quC4teC5geC4lOC4hzwvYj4g4LmA4Lie"
-    "4Li34LmI4Lit4LmA4Lij4Li04LmI4Lih4LiC4Lix4LmJ4LiZ4LiV4Lit4LiZ4LiX4Li14LmIIDEgKOC4q"
-    "uC4s+C4o+C4p+C4iOC4quC4oOC4suC4nuC4m+C4seC4jeC4q+C4sik8L3A+CiAgPC9kaXY+CiAgPGRpdi"
-    "BpZD0iY29udHJvbHMtaGludCI+8J+WsSDguITguKXguLTguIHguIvguYnguLLguKLguKXguLLguIE6IOC"
-    "4q+C4oeC4uOC4meC4oeC4uOC4oeC4geC4peC5ieC4reC4hyB8IPCflIQg4Lil4Li54LiB4LiB4Lil4Li0"
-    "4LmJ4LiH4LmA4Lih4Liy4Liq4LmMOiDguIvguLnguKHguYDguILguYnguLIt4Lit4Lit4LiBIHwg8J+Rh"
-    "iDguITguKXguLTguIHguKfguLHguJXguJbguLg6IOC4leC4o+C4p+C4iOC4quC4reC4mi/guYHguIHguY"
-    "nguYTguII8L2Rpdj4KICA8ZGl2IGlkPSJsYWJlbC10cmFzaCIgY2xhc3M9Im1hcmtlci1sYWJlbCI+4p2"
-    "XIDEuIOC4iOC4uOC4lOC4nuC4seC4geC4guC4ouC4sOC5gOC4m+C4tOC4lOC4nSDguLI8L2Rpdj4KICA8"
-    "ZGl2IGlkPSJsYWJlbC1ib3hlcyIgY2xhc3M9Im1hcmtlci1sYWJlbCI+4p2XIDIuIOC4geC4reC4h+C4p"
-    "eC4seC4h+C4geC4o+C4sOC4lOC4suC4qeC4iuC4tOC4lOC4nOC4meC4seC4hzxwL2Rpdj4KICA8ZGl2IG"
-    "lkPSJsYWJlbC1kcmFpbiIgY2xhc3M9Im1hcmtlci1sYWJlbCI+4p2XIDMuIOC4l+C5iOC4reC4o+C4sOC"
-    "4muC4suC4ouC4meC5ieC4s+C5geC4peC4sOC4reC5iOC4suC4h+C4peC5ieC4suC4h+C4iOC4suC4mTwv"
-    "ZGl2PgogIDxkaXYgaWQ9InNpZGUtcGFuZWwiPgogICAgPGgyPvCflKwg4Lia4Lix4LiZ4LiX4Li24LiB4"
-    "LiZ4Lix4LiB4Liq4Li44LiC4Liy4Lig4Li04Lia4Liy4LilPC9oMj4KICAgIDxkaXYgc3R5bGU9ImRpc3"
-    "BsYXk6ZmxleDtqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2Vlbjtmb250LXNpemU6MTNweDttYXJnaW4"
-    "tYm90dG9tOjhweDsiPgogICAgICA8c3Bhbj7guIjguLjguJTguJfguLXguYjguYHguIHguYnguYTguILg"
-    "uYHguKXguYnguKc6IDxiIGlkPSJzb2x2ZWQtY291bnQiIHN0eWxlPSJjb2xvcjojMzhiZGY4OyI+MCAv"
-    "IDM8L2I+PC9zcGFuPgogICAgICA8c3Bhbj7guITguLDguYHguJnguJnguKfguLTguIrguLLguIHguLLgu"
-    "KM6IDxiIGlkPSJzY29yZS12YWwiIHN0eWxlPSJjb2xvcjojMTBiOTgxOyI+MDwvYj48L3NwYW4+CiAgIC"
-    "A8L2Rpdj4KICAgIDxociBzdHlsZT0iYm9yZGVyLWNvbG9yOiMzMzQxNTU7d2lkdGg6MTAwJTttYXJnaW4"
-    "6NHB4IDAgMTBweCAwOyI+CiAgICA8ZGl2IGlkPSJwYW5lbC1jb250ZW50Ij4KICAgICAgPGRpdiBjbGFz"
-    "cz0iaW5mby1ib3giPgogICAgICAgIDxiPuC4q+C4peC4seC4gSA1IOC4guC4seC5ieC4meC4leC4reC4m"
-    "eC4geC4suC4o+C4iOC4seC4lOC4geC4suC4o+C5geC4oeC4peC4h+C5geC4peC4sOC4quC4seC4leC4p+"
-    "C5jOC4nuC4suC4q+C4sDo8L2I+PGJyPgogICAgICAgIDHvuI/ig6MgPGI+4Liq4Liz4Lij4Lin4LiIIChJ"
-    "bnNwZWN0aW9uKTo8L2I+IOC4leC4o+C4p+C4iOC4q+C4suC4o+C5iOC4reC4h+C4o+C4reC4ouC5geC4p"
-    "eC4sOC5geC4q+C4peC5iOC4h+C5gOC4nuC4suC4sOC4nuC4seC4meC4mOC4uDxicj4KICAgICAgICAy77"
-    "iP4oOjIDxiPuC4iOC4s+C5geC4meC4geC4iuC4meC4tOC4lCAoSUQpOjwvYj4g4Lij4Liw4Lia4Li44Li"
-    "K4LiZ4Li04LiU4Lie4Liy4Lir4Liw4LiI4Liy4LiB4Lir4Lil4Lix4LiB4LiQ4Liy4LiZPGJyPgogICAg"
-    "ICAgIDPvvI/ig6MgPGI+4Liq4Li44LiC4Liy4Lig4Li04Lia4Liy4LilIChTYW5pdGF0aW9uKTo8L2I+I"
-    "OC4leC4seC4lOC4reC4suC4q+C4suC4oyDguJnguYnguLMg4LiX4Li14LmI4Lir4Lil4Lia4LiL4LmI4L"
-    "it4LiZPGJyPgogICAgICAgIDTvurlg4oOjIDxiPuC4iOC4seC4lOC4geC4suC4oyDiiaUgMiDguKfguLT"
-    "guJjguLU6PC9iPiDguYPguIrguYnguJfguLHguYnguIfguKfguLTguJjguLXguYTguKHguYjguYPguIr"
-    "guYnguKrguLLguKPguYDguITguKHguLUgKyDguYPguIrguYnguKrguLLguKPguYDguITguKHguLU8YnI+"
-    "CiAgICAgICAgNe+4j+KDoSA8Yj7guJvguKPguLDguYDguKHguLTguJnguJzguKUgKEV2YWx1YXRpb24pO"
-    "jwvYj4g4LiV4Li04LiU4LiV4Liy4Lih4Lic4Lil4Lir4Lil4Lix4LiH4LiU4Liz4LmA4LiZ4Li04LiZ4L"
-    "iB4Liy4LijCiAgICAgIDwvZGl2PgogICAgICA8cCBzdHlsZT0ibWFyZ2luLXRvcDoxMnB4O2NvbG9yOiN"
-    "mYmJmMjQ7Ij7wn5GI IOC4geC4o+C4uOC4k+C4suC4hOC4peC4tOC4geC5gOC4peC4t+C4reC4geC4iOC4"
-    "uOC4lOC5gOC4quC4teC5iOC4ouC4h+C5g+C4meC4ieC4suC4gSAzIOC4oeC4tOC4leC4tOC4l+C4suC4h+"
-    "C4i+C5ieC4suC4ouC4oeC4t+C4reC5gOC4nuC4t+C5iOC4reC5gOC4o+C4tOC5iOC4oeC4leC4o+C4p+C4"
-    "iOC4quC4reC4mjwvcD4KICAgIDwvZGl2PgogIDwvZGl2Pgo8L2Rpdj4KPHNjcmlwdD4KY29uc3QgWk9OR"
-    "VMgPSB7CiAgdHJhc2g6IHsKICAgIG5hbWU6ICLguIjguLjguJTguJ7guLHguIHguILguKLguLDguYHguK"
-    "XguLDguYDguKjguKnguK3guLLguKvguLLguKPguKvguKXguLHguIfguITguKPguLHguKciLCBzdGVwOiA"
-    "xLCBzb2x2ZWQ6IGZhbHNlLAogICAgY2x1ZTogIuC4nuC4muC5gOC4qOC4qeC4reC4suC4q+C4suC4o+C4"
-    "peC5ieC4meC4luC4seC4h+C4guC4ouC4sOC4l+C4teC5iOC5gOC4m+C4tOC4lOC4nSDguLLguJfguLTgu"
-    "YnguIfguYTguKfguYkg4Lih4Li14LiV4Lix4Lin4Lir4LiZ4Lit4LiZ4LmB4Lih4Lil4LiH4Lin4Lix4L"
-    "iZ4LmE4LiV4LmI4LiV4Liy4Lih4LiC4Lit4Lia4LiW4Lix4LiHIOC5geC4peC4sOC4oeC4teC5geC4oeC"
-    "4peC4h+C4p+C4seC4meC4q+C4seC4p+C5gOC4guC4teC4ouC4p+C4muC4tOC4meC4leC4reC4oeC4iOC4"
-    "s+C4meC4p+C4meC4oeC4suC4gSIsCiAgICB2ZWN0b3JzOiBbCiAgICAgIHsgdGV4dDogIuC5geC4oeC4pe"
-    "C4h+C4p+C4seC4meC4muC5ieC4suC4meC5geC4peC4sOC5geC4oeC4peC4h+C4p+C4seC4meC4q+C4seC"
-    "4p+C5gOC4guC4teC4ouC4pyAoRmxpZXMpIiwgY29ycmVjdDogdHJ1ZSB9LAogICAgICB7IHRleHQ6ICLg"
-    "uKLguLjguIfguKXguLLguKLguJrguYnguLLguJkgKEFlZGVzIGFlZ3lwdGkpIiwgY29ycmVjdDogZmFsc"
+<style>
+*{box-sizing:border-box;font-family:sans-serif;}body{margin:0;overflow:hidden;background:#0f172a;color:#f8fafc;}
+#c{width:100vw;height:90vh;position:relative;}
+#top{position:absolute;top:10px;left:10px;right:370px;background:rgba(15,23,42,.9);border:1px solid #334155;border-radius:10px;padding:10px 15px;z-index:10;}
+#side{position:absolute;top:10px;right:10px;bottom:10px;width:350px;background:rgba(15,23,42,.95);border:1px solid #334155;border-radius:12px;padding:15px;z-index:10;overflow-y:auto;}
+.box{background:#1e293b;border-left:4px solid #38bdf8;padding:10px;border-radius:6px;margin:8px 0;font-size:13px;line-height:1.5;}
+.san{background:rgba(16,185,129,.15);border:1px solid #10b981;padding:10px;border-radius:8px;margin:8px 0;font-size:12.5px;color:#a7f3d0;line-height:1.5;}
+button{width:100%;text-align:left;padding:10px;margin:5px 0;background:#1e293b;color:#fff;border:1px solid #475569;border-radius:8px;cursor:pointer;font-size:13px;}
+button:hover{background:#0284c7;}
+.pri{background:#10b981;color:#064e3b;font-weight:bold;text-align:center;border:none;}
+.pri:hover{background:#34d399;}
+.lbl{position:absolute;background:rgba(220,38,38,.9);color:#fff;padding:4px 8px;border-radius:10px;font-size:12px;pointer-events:none;transform:translate(-50%,-100%);}
+.ok{background:rgba(5,150,105,.9);}
+</style></head><body><div id="c">
+<div id="top"><b style="color:#38bdf8;">🔬 ภารกิจ 5 ขั้นตอนจัดการพาหะนำโรค (3D)</b><div id="g" style="font-size:13px;margin-top:4px;">👉 หมุนกล้อง (คลิกลาก) แล้ว <b>คลิกวัตถุที่มีป้ายสีแดง</b> เพื่อเริ่มสำรวจ</div></div>
+<div id="l-trash" class="lbl">❗ 1. ถังขยะเปิดฝา</div><div id="l-boxes" class="lbl">❗ 2. กองลังชิดผนัง</div><div id="l-drain" class="lbl">❗ 3. ท่อน้ำและอ่างล้างจาน</div>
+<div id="side"><h3 style="margin:0;color:#38bdf8;">บันทึกนักสุขาภิบาล</h3>
+<div style="font-size:13px;margin:6px 0;">แก้ไขแล้ว: <b id="cnt">0/3</b> | คะแนน: <b id="sc" style="color:#10b981;">0</b></div><hr style="border-color:#334155;">
+<div id="p"><div class="box"><b>หลัก 5 ขั้นตอน:</b><br>1.สำรวจ → 2.จำแนกชนิด → 3.สุขาภิบาล → 4.จัดการ ≥ 2 วิธี → 5.ประเมินผล<br><br>👈 คลิกเลือกจุดเสี่ยงในฉาก 3 มิติเพื่อเริ่มงาน</div></div></div></div>
+<script>
+const Z={
+trash:{n:"จุดพักขยะเปิดฝา",s:1,done:false,clue:"พบเศษอาหารล้นถัง มีหนอนแมลงวันและแมลงวันหัวเขียวตอมจำนวนมาก",v:[["แมลงวันบ้าน/หัวเขียว (Flies)",1],["ยุงลาย (Aedes)",0]],sh:"💡 <b>วิธีปรับปรุงสุขาภิบาล:</b> แยกขยะเปียกใส่ถุงมัดปากให้สนิท ปิดฝาถังขยะให้มิดชิด และล้างคราบสกปรกไม่ให้เกิดกลิ่น",sc:[["คัดแยกขยะ มัดปากถุง และปิดฝาถังขยะมิดชิด",1,"ตัดแหล่งอาหารและกลิ่นดึงดูดสำเร็จ!"],["ฉีดสเปรย์ฆ่าแมลงทันทีโดยไม่ปิดฝาถัง",0,"ผิดหลัก! กลิ่นอาหารจะดึงดูดแมลงวันมาเพิ่มอีก"]],nc:"ติดตั้งมุ้งลวด/ม่านริ้วกันแมลง และใช้กับดักกาวเหนียว",ch:"วางเหยื่อพิษกำจัดแมลงวัน (Fly Bait) บริเวณจุดพักขยะภายนอก",ev:"ตรวจนับดัชนีแมลงวัน (Fly Grill Index) ให้ ≤ 10 ตัว"},
+boxes:{n:"กองลังกระดาษชิดผนัง",s:1,done:false,clue:"พบรอยกัดแทะที่กล่องกระดาษ มีมูลสีดำเรียวยาวหัวท้ายแหลม 1.5 ซม.",v:[["หนูนอร์เวย์/หนูท้องขาว (Rodents)",1],["แมลงสาบ (Cockroaches)",0]],sh:"💡 <b>วิธีปรับปรุงสุขาภิบาล:</b> รื้อกองลังรกชิดผนัง จัดวางของบนชั้นสูงจากพื้น 15-30 ซม. และเว้นระยะห่างผนัง",sc:[["รื้อกองลัง จัดของขึ้นชั้นสูงจากพื้น 30 ซม.",1,"ทำลายแหล่งหลบซ่อนและที่ทำรังของหนูสำเร็จ!"],["วางยาเบื่อหนูใต้กองลังรกๆ",0,"ไม่เหมาะสม! หนูจะตายซุกส่งกลิ่นเน่าในอาคาร"]],nc:"อุดช่องโหว่ประตู/ท่อให้เล็กกว่า 0.6 ซม. และวางกรงดัก",ch:"วางเหยื่อพิษในกล่องสถานีเหยื่อ (Bait Station) ที่มิดชิด",ev:"ตรวจเช็กปริมาณเหยื่อและร่องรอยมูลหนูใหม่ใน 7-14 วัน"},
+drain:{n:"ท่อระบายน้ำและอ่างล้างจาน",s:1,done:false,clue:"พบคราบไขมันหนา พื้นเปียกแฉะ มีมูลคล้ายเม็ดพริกไทยป่นและคราบไข่สีน้ำตาล",v:[["แมลงสาบ (Cockroaches)",1],["ยุงก้นปล่อง (Anopheles)",0]],sh:"💡 <b>วิธีปรับปรุงสุขาภิบาล:</b> ล้างคราบไขมัน ซ่อมท่อน้ำรั่ว เช็ดพื้นครัวให้แห้งสนิท และอุดรอยแตกผนัง",sc:[["ล้างคราบไขมัน ซ่อมจุดน้ำรั่ว และเช็ดพื้นให้แห้ง",1,"ตัดแหล่งน้ำและคราบไขมันของแมลงสาบสำเร็จ!"],["ฉีดสเปรย์ลงท่อที่มีคราบไขมันหนา",0,"ไม่ยั่งยืน! คราบไขมันทำให้สารเคมีเสื่อมฤทธิ์เร็ว"]],nc:"ติดตะแกรงกันแมลงย้อนกลับที่ท่อระบายน้ำ และวางกับดักกาว",ch:"หยอดเจลกำจัดแมลงสาบตามซอกมุมอับที่ปลอดภัยจากอาหาร",ev:"วางกับดักกาวสำรวจจำนวนแมลงสาบหลังดำเนินการ 7 วัน"}
+};
+let cur=null,score=0,doneCnt=0;
+const c=document.getElementById("c"),scn=new THREE.Scene();scn.background=new THREE.Color(0x0f172a);
+const cam=new THREE.PerspectiveCamera(45,c.clientWidth/c.clientHeight,0.1,100);cam.position.set(7,6.5,8.5);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(c.clientWidth,c.clientHeight);c.appendChild(ren.domElement);
+const ctrl=new THREE.OrbitControls(cam,ren.domElement);ctrl.maxPolarAngle=Math.PI/2-0.05;
+scn.add(new THREE.AmbientLight(0xffffff,0.65));const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(5,10,5);scn.add(dl);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x334155}));fl.rotation.x=-Math.PI/2;scn.add(fl);
+scn.add(new THREE.GridHelper(10,10,0x475569,0x1e293b));
+const wm=new THREE.MeshStandardMaterial({color:0x1e293b});
+const w1=new THREE.Mesh(new THREE.BoxGeometry(10,3.5,0.2),wm);w1.position.set(0,1.75,-5);scn.add(w1);
+const w2=new THREE.Mesh(new THREE.BoxGeometry(0.2,3.5,10),wm);w2.position.set(-5,1.75,0);scn.add(w2);
+const objs=[];
+const bin=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.55,1.4,16),new THREE.MeshStandardMaterial({color:0xef4444}));bin.position.set(-3.5,0.7,2.5);
+const lid=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.68,0.12,16),new THREE.MeshStandardMaterial({color:0xb91c1c}));lid.position.set(-3.0,1.45,2.5);lid.rotation.z=-0.5;
+scn.add(bin,lid);bin.userData={id:"trash"};lid.userData={id:"trash"};objs.push(bin,lid);
+const b1=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.9,1.2),new THREE.MeshStandardMaterial({color:0xd97706}));b1.position.set(-3.8,0.45,-3.5);
+const b2=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,0.9),new THREE.MeshStandardMaterial({color:0xb45309}));b2.position.set(-3.7,1.3,-3.6);b2.rotation.y=0.3;
+scn.add(b1,b2);b1.userData={id:"boxes"};b2.userData={id:"boxes"};objs.push(b1,b2);
+const sink=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.2,1.2),new THREE.MeshStandardMaterial({color:0x94a3b8}));sink.position.set(2.5,0.6,-3.8);
+const pud=new THREE.Mesh(new THREE.CircleGeometry(1.1,20),new THREE.MeshStandardMaterial({color:0x0284c7,transparent:true,opacity:0.75}));pud.rotation.x=-Math.PI/2;pud.position.set(2.5,0.02,-2.7);
+scn.add(sink,pud);sink.userData={id:"drain"};pud.userData={id:"drain"};objs.push(sink,pud);
+const ray=new THREE.Raycaster(),m=new THREE.Vector2();
+ren.domElement.addEventListener("pointerdown",e=>{const r=ren.domElement.getBoundingClientRect();m.x=((e.clientX-r.left)/r.width)*2-1;m.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(m,cam);const h=ray.intersectObjects(objs);if(h.length>0){cur=h[0].object.userData.id;ui();}});
+function ui(){
+const z=Z[cur],p=document.getElementById("p"),g=document.getElementById("g");
+if(z.done){p.innerHTML=`<div class="san">✅ <b>${z.n}</b> จัดการครบ 5 ขั้นตอนแล้ว</div>`;return;}
+let h=`<h4 style="color:#fbbf24;margin:6px 0;">📍 ${z.n} (ขั้นที่ ${z.s}/5)</h4>`;
+if(z.s===1){g.innerHTML="👉 ขั้นที่ 1: อ่านหลักฐานการสำรวจ แล้วกดปุ่มไปขั้นที่ 2";h+=`<div class="box"><b>1. สำรวจ (Inspection):</b><br>${z.clue}</div><button class="pri" onclick="nxt(10)">บันทึกผลสำรวจ → ขั้นที่ 2 ➡️</button>`;}
+else if(z.s===2){g.innerHTML="👉 ขั้นที่ 2: จำแนกชนิดพาหะนำโรคจากหลักฐาน";h+=`<p style="font-size:13px;"><b>2. จำแนกชนิด (Identification):</b></p>`;z.v.forEach((x,i)=>h+=`<button onclick="chkV(${i})">🦠 ${x[0]}</button>`);}
+else if(z.s===3){g.innerHTML="👉 ขั้นที่ 3: อ่านวิธีปรับปรุงสุขาภิบาลด้านขวา แล้วกดเลือกมาตรการ";h+=`<div class="san">${z.sh}</div><p style="font-size:13px;"><b>3. สุขาภิบาล (Sanitation):</b></p>`;z.sc.forEach((x,i)=>h+=`<button onclick="chkS(${i})">🧹 ${x[0]}</button>`);}
+else if(z.s===4){g.innerHTML="👉 ขั้นที่ 4: ยืนยันการจัดการแบบผสมผสาน ≥ 2 วิธี";h+=`<div class="box"><b>4. จัดการ ≥ 2 วิธี:</b><br>• <b>ไม่ใช้สารเคมี:</b> ${z.nc}<br>• <b>ใช้สารเคมี:</b> ${z.ch}</div><button class="pri" onclick="nxt(15)">ดำเนินการทั้ง 2 วิธีร่วมกัน ➡️</button>`;}
+else if(z.s===5){g.innerHTML="👉 ขั้นที่ 5: ยืนยันการติดตามประเมินผลหลังดำเนินการ";h+=`<div class="box"><b>5. ติดตามประเมินผล (Evaluation):</b><br>${z.ev}</div><button class="pri" onclick="fin()">ยืนยันการประเมินผล ✅</button>`;}
+p.innerHTML=h;
+}
+window.nxt=pts=>{score+=pts;document.getElementById("sc").innerText=score;Z[cur].s++;ui();};
+window.chkV=i=>{if(Z[cur].v[i][1]){alert("✅ ถูกต้อง! (+10 คะแนน)");nxt(10);}else alert("❌ ยังไม่ถูกต้อง ลองอ่านคำใบ้อีกครั้ง");};
+window.chkS=i=>{const x=Z[cur].sc[i];if(x[1]){alert("✅ "+x[2]+" (+15 คะแนน)");if(cur==="trash"){lid.position.set(-3.5,1.45,2.5);lid.rotation.z=0;bin.material.color.setHex(0x10b981);}else if(cur==="boxes"){b1.position.set(-3.5,0.65,-3.2);b2.position.set(-3.5,1.5,-3.2);b2.rotation.y=0;b1.material.color.setHex(0x38bdf8);}else if(cur==="drain"){pud.visible=false;sink.material.color.setHex(0x10b981);}nxt(15);}else alert("⚠️ "+x[2]);};
