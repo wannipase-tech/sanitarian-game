@@ -1,6 +1,9 @@
 import streamlit as st
 
-st.set_page_config(page_title="5 ขั้นตอนจัดการพาหะในห้องครัว", page_icon="🔬", layout="centered")
+st.set_page_config(page_title="5 ขั้นตอนจัดการพาหะในห้องครัว", page_icon="🔬", layout="wide")
+
+# ซ่อนขอบว่างด้านบนเพื่อให้พอดี 1 หน้าจอไม่ต้องเลื่อนขึ้น-ลง
+st.markdown("<style>.block-container{padding:0.8rem 1.5rem 0rem 1.5rem;max-width:100%;}header,footer{visibility:hidden;}</style>", unsafe_allow_html=True)
 
 if "zone" not in st.session_state:
     st.session_state.zone = "ถังขยะเปิดฝา"
@@ -11,11 +14,11 @@ if "score" not in st.session_state:
 
 DATA = {
     "ถังขยะเปิดฝา": {
-        "vector": "แมลงวันบ้าน",
+        "vector": "แมลงวันบ้าน (Housefly)",
         "bad": "เศษอาหารล้นถังและฝาเปิดค้าง",
         "good": "คัดแยกขยะมัดปากถุงและปิดฝาถังมิดชิด",
-        "clue": "พบเศษอาหารล้นถังขยะที่เปิดฝา มีตัวหนอนและแมลงวันบินตอมจำนวนมาก",
-        "v_opts": ["แมลงวันบ้าน", "ยุงลายบ้าน", "ปลวกไม้แห้ง"],
+        "clue": "พบเศษอาหารล้นถังขยะที่เปิดฝา มีตัวหนอนและแมลงวันบินวนตอมจำนวนมาก",
+        "v_opts": ["แมลงวันบ้าน (Housefly)", "ยุงลายบ้าน (Aedes aegypti)", "ปลวกไม้แห้ง"],
         "san_tip": "แยกขยะเปียกใส่ถุงดำมัดปากให้สนิท ปิดฝาถังขยะมิดชิด และล้างพื้นที่ไม่ให้มีกลิ่น",
         "san_opts": ["คัดแยกขยะ มัดปากถุง และปิดฝาถังขยะให้มิดชิด", "ฉีดสเปรย์ฆ่าแมลงทันทีโดยไม่ปิดฝาถังขยะ"],
         "ctrl_non": "ติดตั้งม่านพลาสติกริ้ว/มุ้งลวดกันแมลง และใช้กับดักกาวเหนียว",
@@ -23,11 +26,11 @@ DATA = {
         "eval": "ตรวจนับดัชนีความชุกชุมของแมลงวัน (Fly Grill Index) ให้ต่ำกว่าเกณฑ์ (≤ 10 ตัว)"
     },
     "กองลังกระดาษ": {
-        "vector": "หนูนอร์เวย์ / หนูท้องขาว",
+        "vector": "หนูนอร์เวย์ / หนูท้องขาว (Rodents)",
         "bad": "วางกองลังชิดผนัง พบรอยแทะและเม็ดมูลหนู",
         "good": "รื้อกองลัง จัดของขึ้นชั้นสูง 30 ซม. ห่างผนัง",
         "clue": "พบรอยกัดแทะมุมกล่องกระดาษ เม็ดมูลสีดำเรียวยาวหัวท้ายแหลมขนาด 1.5 ซม.",
-        "v_opts": ["หนูนอร์เวย์ / หนูท้องขาว", "แมลงสาบเยอรมัน", "มดเหม็น"],
+        "v_opts": ["หนูนอร์เวย์ / หนูท้องขาว (Rodents)", "แมลงสาบเยอรมัน", "มดเหม็น"],
         "san_tip": "ทำลายที่หลบซ่อนโดยรื้อกองลังรกชิดผนัง จัดวางวัตถุดิบบนชั้นสูงจากพื้น 15-30 ซม.",
         "san_opts": ["รื้อกองลัง จัดของขึ้นชั้นสูงจากพื้น 30 ซม. ห่างผนัง", "วางยาเบื่อหนูไว้ใต้กองลังกระดาษรกๆ"],
         "ctrl_non": "ทำ Rodent-Proofing อุดช่องโหว่ประตู/ท่อให้เล็กกว่า 0.6 ซม. และวางกรงดัก",
@@ -35,11 +38,11 @@ DATA = {
         "eval": "ตรวจเช็กปริมาณเหยื่อที่พร่องลงและสำรวจร่องรอยมูลหนูใหม่ภายใน 7-14 วัน"
     },
     "อ่างล้างจาน": {
-        "vector": "แมลงสาบ",
+        "vector": "แมลงสาบ (Cockroaches)",
         "bad": "มีน้ำขัง คราบไขมัน และเศษอาหารในอ่าง",
         "good": "ล้างคราบไขมัน ซ่อมน้ำรั่ว และเช็ดพื้นให้แห้ง",
         "clue": "พบคราบไขมันหนา พื้นเปียกแฉะ เม็ดมูลคล้ายเม็ดพริกไทยป่น และปลอกไข่สีน้ำตาล",
-        "v_opts": ["แมลงสาบ", "ยุงก้นปล่อง", "เห็บและหมัด"],
+        "v_opts": ["แมลงสาบ (Cockroaches)", "ยุงก้นปล่อง", "เห็บและหมัด"],
         "san_tip": "ตัดแหล่งน้ำและคราบไขมัน ล้างทำความสะอาดท่อ ซ่อมจุดน้ำรั่ว และเช็ดพื้นให้แห้งสนิท",
         "san_opts": ["ล้างคราบไขมัน ซ่อมน้ำรั่ว เช็ดพื้นแห้ง และอุดรอยแตกผนัง", "ฉีดสเปรย์กำจัดแมลงทับคราบไขมันหนาๆ"],
         "ctrl_non": "ติดตั้งฝาปิดท่อระบายน้ำชนิดกันกลิ่น/กันแมลงย้อนกลับ และวางกับดักกาว",
@@ -53,111 +56,85 @@ cur_step = st.session_state.steps[z]
 is_clean = cur_step >= 4
 done_zones = sum(1 for s in st.session_state.steps.values() if s >= 6)
 
-top1, top2 = st.columns([2, 1])
-top1.markdown("### 🔬 ภารกิจ 5 ขั้นตอนจัดการพาหะนำโรค")
-top2.metric("คะแนนรวม / จุดที่สำเร็จ", f"{st.session_state.score} คะแนน", f"สำเร็จ {done_zones}/3 จุด")
+# แบ่งหน้าจอซ้าย-ขวา (Left: ฉากห้องครัว, Right: 5 ขั้นตอน) เพื่อไม่ต้องเลื่อนจอ
+left_col, right_col = st.columns([1.25, 1], gap="medium")
 
-c_trash = st.session_state.steps["ถังขยะเปิดฝา"] >= 4
-c_boxes = st.session_state.steps["กองลังกระดาษ"] >= 4
-c_sink = st.session_state.steps["อ่างล้างจาน"] >= 4
+with left_col:
+    c_trash = st.session_state.steps["ถังขยะเปิดฝา"] >= 4
+    c_boxes = st.session_state.steps["กองลังกระดาษ"] >= 4
+    c_sink = st.session_state.steps["อ่างล้างจาน"] >= 4
 
-trash_svg = f'<g><polygon points="105,165 175,165 167,265 113,265" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>{"" if c_trash else "<ellipse cx=140 cy=165 rx=33 ry=9 fill=#f59e0b /><circle cx=125 cy=140 r=3 fill=#1e293b /><circle cx=155 cy=135 r=3 fill=#1e293b /><circle cx=140 cy=125 r=3 fill=#1e293b />"}<rect x="{103 if c_trash else 35}" y="{157 if c_trash else 155}" width="74" height="8" rx="4" fill="#1d4ed8" transform="rotate({0 if c_trash else -22} 103 157)"/></g>'
-boxes_svg = f'<g><rect x="275" y="{165 if c_boxes else 185}" width="85" height="75" fill="#d9b38c" stroke="#b08968" stroke-width="2"/><rect x="290" y="{115 if c_boxes else 135}" width="65" height="50" fill="#e6ccb2" stroke="#b08968" stroke-width="2"/>{"" if c_boxes else "<ellipse cx=265 cy=255 rx=18 ry=8 fill=#64748b /><circle cx=280 cy=253 r=6 fill=#64748b /><path d=\'M247 255 Q225 248 218 258\' stroke=#fda4af stroke-width=2.5 fill=none /><ellipse cx=235 cy=264 rx=4 ry=2 fill=#1e293b /><ellipse cx=248 cy=266 rx=4 ry=2 fill=#1e293b />"}</g>'
-sink_svg = f'<g><rect x="435" y="160" width="165" height="10" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/><rect x="445" y="170" width="145" height="45" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="445" y="215" width="8" height="50" fill="#94a3b8"/><rect x="582" y="215" width="8" height="50" fill="#94a3b8"/><path d="M518 160 L518 120 Q518 105 535 105 Q550 105 550 120" stroke="#64748b" stroke-width="5" fill="none"/>{"" if c_sink else "<rect x=450 y=185 width=135 height=25 fill=#84a98c opacity=0.6 /><ellipse cx=475 cy=175 rx=10 ry=5 fill=#7c2d12 /><ellipse cx=545 cy=255 rx=10 ry=5 fill=#7c2d12 />"}</g>'
+    # ภาพวาดแมลงวันมีปีกกระพือและบินวน
+    flies_art = "" if c_trash else '''
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0; 10,-8; -8,-12; 6,-4; 0,0" dur="2.2s" repeatCount="indefinite"/>
+        <ellipse cx="122" cy="138" rx="6" ry="3.5" fill="#1e293b"/><ellipse cx="120" cy="133" rx="5" ry="2.5" fill="#cbd5e1" opacity="0.85"/><ellipse cx="124" cy="133" rx="5" ry="2.5" fill="#cbd5e1" opacity="0.85"/>
+      </g>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0; -12,-6; 8,-14; -5,-3; 0,0" dur="1.8s" repeatCount="indefinite"/>
+        <ellipse cx="155" cy="132" rx="6" ry="3.5" fill="#1e293b"/><ellipse cx="153" cy="127" rx="5" ry="2.5" fill="#cbd5e1" opacity="0.85"/><ellipse cx="157" cy="127" rx="5" ry="2.5" fill="#cbd5e1" opacity="0.85"/>
+      </g>
+    '''
 
-badge_x = 140 if z == "ถังขยะเปิดฝา" else (315 if z == "กองลังกระดาษ" else 515)
-badge_color = "#10b981" if is_clean else "#059669"
+    # ภาพวาดหนูมีหู ตา จมูกชมพู หางยาว และวิ่งดุ๊กดิ๊ก
+    rat_art = "" if c_boxes else '''
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0; -22,0; -22,0; 0,0" dur="3.5s" repeatCount="indefinite"/>
+        <path d="M 285 256 Q 315 245 328 258" stroke="#f472b6" stroke-width="3" fill="none"/>
+        <ellipse cx="265" cy="255" rx="22" ry="11" fill="#64748b"/>
+        <circle cx="245" cy="253" r="9" fill="#64748b"/>
+        <circle cx="251" cy="244" r="6" fill="#94a3b8"/>
+        <circle cx="242" cy="251" r="2" fill="#0f172a"/>
+        <circle cx="236" cy="254" r="2.5" fill="#f472b6"/>
+        <line x1="238" y1="254" x2="228" y2="250" stroke="#cbd5e1" stroke-width="1"/>
+        <line x1="238" y1="256" x2="228" y2="258" stroke="#cbd5e1" stroke-width="1"/>
+        <ellipse cx="220" cy="266" rx="4" ry="2" fill="#1e293b"/><ellipse cx="232" cy="268" rx="4" ry="2" fill="#1e293b"/>
+      </g>
+    '''
 
-svg_scene = f'<svg viewBox="0 0 680 300" style="width:100%;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;"><defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern></defs><rect width="680" height="240" fill="url(#grid)"/><rect y="240" width="680" height="60" fill="#cbd5e1"/><rect x="55" y="45" width="65" height="195" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="3"/><rect x="235" y="75" width="130" height="6" fill="#94a3b8"/>{trash_svg}{boxes_svg}{sink_svg}<rect x="{badge_x - 85}" y="82" width="170" height="26" rx="13" fill="#ffffff" stroke="{badge_color}" stroke-width="2"/><text x="{badge_x}" y="99" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">{z} • {DATA[z]["vector"]}</text></svg>'
-st.markdown(svg_scene, unsafe_allow_html=True)
+    # ภาพวาดแมลงสาบมีขาและหนวดยาว วิ่งไต่ไปมา
+    roach_art = "" if c_sink else '''
+      <rect x="450" y="185" width="135" height="25" fill="#84a98c" opacity="0.6"/>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0; 35,0; 35,2; 0,0" dur="2.8s" repeatCount="indefinite"/>
+        <ellipse cx="475" cy="176" rx="12" ry="6" fill="#7c2d12"/>
+        <circle cx="486" cy="176" r="4" fill="#451a03"/>
+        <path d="M 489 174 Q 502 165 508 167 M 489 178 Q 502 186 508 184" stroke="#7c2d12" stroke-width="1.5" fill="none"/>
+        <line x1="470" y1="170" x2="467" y2="165" stroke="#451a03" stroke-width="1.5"/><line x1="476" y1="170" x2="475" y2="165" stroke="#451a03" stroke-width="1.5"/><line x1="482" y1="170" x2="483" y2="165" stroke="#451a03" stroke-width="1.5"/>
+        <line x1="470" y1="182" x2="467" y2="187" stroke="#451a03" stroke-width="1.5"/><line x1="476" y1="182" x2="475" y2="187" stroke="#451a03" stroke-width="1.5"/><line x1="482" y1="182" x2="483" y2="187" stroke="#451a03" stroke-width="1.5"/>
+      </g>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0,0; -30,0; 0,0" dur="2.4s" repeatCount="indefinite"/>
+        <ellipse cx="555" cy="256" rx="12" ry="6" fill="#7c2d12"/>
+        <circle cx="544" cy="256" r="4" fill="#451a03"/>
+        <path d="M 541 254 Q 528 245 522 247 M 541 258 Q 528 266 522 264" stroke="#7c2d12" stroke-width="1.5" fill="none"/>
+      </g>
+    '''
 
-c1, c2, c3 = st.columns(3)
-c1.caption("จุดตรวจพบ")
-c1.markdown(f"**{z}**")
-c2.caption("สัตว์พาหะ")
-c2.markdown(f"**{DATA[z]['vector'] if cur_step >= 3 else '❓ รอการจำแนกชนิด'}**")
-c3.caption("สภาพแวดล้อม")
-c3.markdown(f"**{DATA[z]['good'] if is_clean else DATA[z]['bad']}**")
+    trash_svg = f'<g><polygon points="105,165 175,165 167,265 113,265" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>{"" if c_trash else "<ellipse cx=140 cy=165 rx=33 ry=9 fill=#f59e0b />"}{flies_art}<rect x="{103 if c_trash else 35}" y="{157 if c_trash else 155}" width="74" height="8" rx="4" fill="#1d4ed8" transform="rotate({0 if c_trash else -22} 103 157)"/></g>'
+    boxes_svg = f'<g><rect x="275" y="{165 if c_boxes else 185}" width="85" height="75" fill="#d9b38c" stroke="#b08968" stroke-width="2"/><rect x="290" y="{115 if c_boxes else 135}" width="65" height="50" fill="#e6ccb2" stroke="#b08968" stroke-width="2"/>{rat_art}</g>'
+    sink_svg = f'<g><rect x="435" y="160" width="165" height="10" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/><rect x="445" y="170" width="145" height="45" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/><rect x="445" y="215" width="8" height="50" fill="#94a3b8"/><rect x="582" y="215" width="8" height="50" fill="#94a3b8"/><path d="M518 160 L518 120 Q518 105 535 105 Q550 105 550 120" stroke="#64748b" stroke-width="5" fill="none"/>{roach_art}</g>'
 
-st.write("**เลือกจุดสำรวจ (คลิกสลับจุดได้ตลอดเวลา)**")
-zones_list = ["ถังขยะเปิดฝา", "กองลังกระดาษ", "อ่างล้างจาน"]
-selected = st.segmented_control("เลือกจุดสำรวจ", zones_list, default=z, format_func=lambda x: f"✅ {x}" if st.session_state.steps[x] >= 6 else f"❗ {x} (ขั้น {st.session_state.steps[x]}/5)", label_visibility="collapsed")
-if selected and selected != z:
-    st.session_state.zone = selected
-    st.rerun()
+    badge_x = 140 if z == "ถังขยะเปิดฝา" else (315 if z == "กองลังกระดาษ" else 515)
+    badge_color = "#10b981" if is_clean else "#dc2626"
 
-st.divider()
+    svg_scene = f'<svg viewBox="0 0 680 295" style="width:100%;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;"><defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern></defs><rect width="680" height="240" fill="url(#grid)"/><rect y="240" width="680" height="55" fill="#cbd5e1"/><rect x="55" y="45" width="65" height="195" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="3"/><rect x="235" y="75" width="130" height="6" fill="#94a3b8"/>{trash_svg}{boxes_svg}{sink_svg}<rect x="{badge_x - 90}" y="78" width="180" height="26" rx="13" fill="#ffffff" stroke="{badge_color}" stroke-width="2"/><text x="{badge_x}" y="95" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">{z} • {DATA[z]["vector"].split(" ")[0]}</text></svg>'
+    st.markdown(svg_scene, unsafe_allow_html=True)
 
-step_names = ["1.สำรวจ", "2.จำแนก", "3.สุขาภิบาล", "4.≥2วิธี", "5.ประเมินผล"]
-scols = st.columns(5)
-for idx, name in enumerate(step_names):
-    if cur_step > idx + 1:
-        scols[idx].success(f"✅ {name}")
-    elif cur_step == idx + 1:
-        scols[idx].info(f"▶️ {name}")
-    else:
-        scols[idx].caption(f"⬜ {name}")
-
-st.divider()
-
-if cur_step == 1:
-    st.subheader(f"ขั้นที่ 1: สำรวจสภาพปัญหา ({z})")
-    st.info(f"🔍 **หลักฐานที่ตรวจพบ:** {DATA[z]['clue']}")
-    if st.button("บันทึกผลสำรวจ → ไปขั้นที่ 2 (จำแนกชนิด) ➡️", type="primary"):
-        st.session_state.score += 10
-        st.session_state.steps[z] = 2
+    # ปุ่มเลือกจุดสำรวจใต้ภาพห้องครัว
+    zones_list = ["ถังขยะเปิดฝา", "กองลังกระดาษ", "อ่างล้างจาน"]
+    selected = st.segmented_control("เลือกจุดสำรวจ", zones_list, default=z, format_func=lambda x: f"✅ {x}" if st.session_state.steps[x] >= 6 else f"❗ {x} ({st.session_state.steps[x]}/5)", label_visibility="collapsed")
+    if selected and selected != z:
+        st.session_state.zone = selected
         st.rerun()
 
-if cur_step == 2:
-    st.subheader(f"ขั้นที่ 2: จำแนกชนิดแมลงและสัตว์ ({z})")
-    st.write(f"หลักฐาน: *{DATA[z]['clue']}*")
-    v_choice = st.radio("จากร่องรอยที่พบ พาหะนำโรคเป้าหมายคือชนิดใด?", DATA[z]["v_opts"])
-    if st.button("ยืนยันการจำแนกชนิด ➡️", type="primary"):
-        if v_choice == DATA[z]["vector"]:
-            st.session_state.score += 10
-            st.session_state.steps[z] = 3
-            st.rerun()
-        else:
-            st.error("❌ ยังไม่ถูกต้อง ลองสังเกตร่องรอยและแหล่งอาศัยอีกครั้งครับ")
+    # แถบสถานะ 3 คอลัมน์แบบกระชับ
+    c1, c2, c3 = st.columns(3)
+    c1.info(f"**จุดตรวจ:** {z}")
+    c2.warning(f"**พาหะ:** {DATA[z]['vector'].split(' ')[0] if cur_step >= 3 else '❓ รอจำแนก'}")
+    c3.success(f"**สภาพ:** {'สะอาดปลอดภัย' if is_clean else 'พบจุดเสี่ยง'}")
 
-if cur_step == 3:
-    st.subheader(f"ขั้นที่ 3: ปรับปรุงสุขาภิบาล ({z})")
-    st.success(f"💡 **คำแนะนำทางวิชาการ:** {DATA[z]['san_tip']}")
-    s_choice = st.radio("เลือกวิธีการปรับปรุงสุขาภิบาล:", DATA[z]["san_opts"])
-    if st.button("ดำเนินการปรับปรุงสุขาภิบาล ➡️", type="primary"):
-        if s_choice == DATA[z]["san_opts"][0]:
-            st.session_state.score += 15
-            st.session_state.steps[z] = 4
-            st.rerun()
-        else:
-            st.warning("⚠️ ไม่เหมาะสม! ต้องจัดการสุขาภิบาลเพื่อตัดอาหาร น้ำ และที่หลบซ่อนก่อนใช้สารเคมี")
-
-if cur_step == 4:
-    st.subheader(f"ขั้นที่ 4: จัดการโดยใช้ตั้งแต่ 2 วิธีการขึ้นไป ({z})")
-    st.write("ผสมผสาน **วิธีไม่ใช้สารเคมี** ร่วมกับ **วิธีใช้สารเคมี** เพื่อควบคุมอย่างยั่งยืน:")
-    st.markdown(f"- **1️⃣ วิธีไม่ใช้สารเคมี:** {DATA[z]['ctrl_non']}")
-    st.markdown(f"- **2️⃣ วิธีใช้สารเคมี:** {DATA[z]['ctrl_chem']}")
-    if st.button("ดำเนินการควบคุมทั้ง 2 วิธีร่วมกัน ➡️", type="primary"):
-        st.session_state.score += 15
-        st.session_state.steps[z] = 5
-        st.rerun()
-
-if cur_step == 5:
-    st.subheader(f"ขั้นที่ 5: ติดตามประเมินผล ({z})")
-    st.info(f"📊 **แผนการติดตามประเมินผล:** {DATA[z]['eval']}")
-    if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary"):
-        st.session_state.score += 10
-        st.session_state.steps[z] = 6
-        st.rerun()
-
-if cur_step >= 6:
-    st.success(f"🎉 **{z}** ได้รับการจัดการครบทั้ง 5 ขั้นตอนเรียบร้อยแล้ว!")
-    if done_zones == 3:
-        st.balloons()
-        st.markdown(f"### 🏆 ภารกิจสำเร็จสมบูรณ์! คุณจัดการห้องครัวครบทั้ง 3 จุด (คะแนนรวม {st.session_state.score} คะแนน)")
-        if st.button("🔄 เริ่มภารกิจใหม่อีกครั้ง"):
-            for k in list(st.session_state.keys()):
-                del st.session_state[k]
-            st.rerun()
-    else:
-        st.write("👈 กรุณาคลิกเลือกจุดถัดไปที่ปุ่มด้านบนเพื่อทำภารกิจต่อ")
+with right_col:
+    # หัวข้อ + คะแนนรวม
+    t1, t2 = st.columns([2, 1])
+    t1.markdown("#### 🔬 5 ขั้นตอนจัดการพาหะ")
