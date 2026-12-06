@@ -1,120 +1,204 @@
-import random
-import time
+import streamlit as st
+import streamlit.components.v1 as components
 
-class SanitarianGame:
-    def __init__(self):
-        self.budget = 1000
-        self.turns = 6
-        self.risk_level = 65  # เริ่มต้นที่ 65% (ต้องลดให้ต่ำกว่า 20% เพื่อชนะ)
-        self.zones = {
-            "1": {
-                "name": "แหล่งน้ำขังหลังบ้าน (เสี่ยงยุงลาย)",
-                "risk": 25,
-                "solved": False,
-                "options": {
-                    "1": ("คว่ำภาชนะและขัดล้าง (กำจัดแหล่งเพาะพันธุ์ถาวร)", 100, 25),
-                    "2": ("พ่นสารเคมีกำจัดยุงตัวเต็มวัย (ลดเสี่ยงชั่วคราว)", 250, 15),
-                }
-            },
-            "2": {
-                "name": "กองขยะและเศษอาหารเปิดทิ้ง (เสี่ยงหนูและแมลงวัน)",
-                "risk": 25,
-                "solved": False,
-                "options": {
-                    "1": ("คัดแยกขยะและจัดหาถังขยะแบบมีฝาปิดมิดชิด", 200, 25),
-                    "2": ("วางกับดักและเหยื่อพิษกำจัดหนู", 150, 12),
-                }
-            },
-            "3": {
-                "name": "ท่อระบายน้ำและห้องครัวที่อับชื้น (เสี่ยงแมลงสาบ)",
-                "risk": 15,
-                "solved": False,
-                "options": {
-                    "1": ("ทำความสะอาดท่อและอุดรอยแตกตามผนัง", 150, 15),
-                    "2": ("ฉีดสเปรย์กำจัดแมลงตามซอกมุม", 100, 8),
-                }
-            }
+st.set_page_config(
+    page_title="3D Sanitarian Mission - 5 ขั้นตอนจัดการพาหะนำโรค",
+    page_icon="🔬",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+# ปรับแต่ง CSS ของ Streamlit ให้แสดงผลเต็มหน้าจอสวยงาม
+st.markdown("""
+    <style>
+        .block-container {
+            padding-top: 1rem;
+            padding-bottom: 0rem;
+            padding-left: 1rem;
+            padding-right: 1rem;
+            max-width: 100%;
         }
+        header {visibility: hidden;}
+        footer {visibility: hidden;}
+    </style>
+""", unsafe_allow_html=True)
 
-    def show_status(self):
-        print("\n" + "="*50)
-        print(f"💰 งบประมาณคงเหลือ: {self.budget} บาท | ⏳ เทิร์นที่เหลือ: {self.turns}")
-        print(f"⚠️ ระดับความเสี่ยงโรคในชุมชน: {self.risk_level}% (เป้าหมาย: ต่ำกว่า 20%)")
-        print("="*50)
+# โค้ด HTML + Three.js (3D Engine) + ระบบเกม 5 ขั้นตอน
+html_3d_game = """
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://googleapis.com');
+  * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+  body { margin: 0; overflow: hidden; background: #0f172a; color: #f8fafc; }
+  #canvas-container { width: 100vw; height: 92vh; position: relative; }
+  
+  /* แถบภารกิจด้านบน */
+  #top-bar {
+    position: absolute; top: 12px; left: 12px; right: 390px;
+    background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px);
+    border: 1px solid #334155; border-radius: 12px; padding: 12px 18px;
+    z-index: 10; box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .badge { background: #0284c7; color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  #guide-text { margin: 6px 0 0 0; font-size: 14px; color: #e2e8f0; }
 
-    def random_event(self):
-        if random.random() < 0.4:  # โอกาส 40% เกิดเหตุการณ์สุ่ม
-            events = [
-                ("🌧️ ฝนตกหนัก! เกิดน้ำขังเพิ่มในชุมชน", 10),
-                ("🗑️ มีคนลักลอบทิ้งขยะเพิ่มบริเวณตลาด", 8),
-                ("☀️ แดดจัด ช่วยลดความชื้นในพื้นที่", -5)
-            ]
-            event_text, risk_change = random.choice(events)
-            self.risk_level = max(0, min(100, self.risk_level + risk_change))
-            print(f"\n[เหตุการณ์ไม่คาดฝัน] {event_text} (ความเสี่ยง {risk_change:+d}%)")
+  /* แผงควบคุมด้านขวา */
+  #side-panel {
+    position: absolute; top: 12px; right: 12px; bottom: 12px; width: 365px;
+    background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px);
+    border: 1px solid #334155; border-radius: 14px; padding: 16px;
+    z-index: 10; overflow-y: auto; display: flex; flex-direction: column;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  h2 { font-size: 18px; margin: 0 0 8px 0; color: #38bdf8; }
+  h3 { font-size: 15px; margin: 10px 0 6px 0; color: #fbbf24; }
+  p { font-size: 13px; line-height: 1.5; color: #cbd5e1; margin: 4px 0; }
 
-    def play(self):
-        print("=== ยินดีต้อนรับสู่ภารกิจ: นักสุขาภิบาลพิทักษ์ชุมชน ===")
-        print("หน้าที่ของคุณคือสำรวจจุดเสี่ยงและเลือกมาตรการควบคุมพาหะนำโรคให้ทันเวลา!")
+  /* แถบ 5 ขั้นตอน */
+  .steps-bar { display: flex; gap: 4px; margin-bottom: 12px; }
+  .step-dot {
+    flex: 1; text-align: center; font-size: 11px; padding: 5px 2px;
+    background: #1e293b; border-radius: 6px; color: #64748b; border: 1px solid #334155;
+  }
+  .step-dot.active { background: #0284c7; color: #fff; font-weight: 600; border-color: #38bdf8; }
+  .step-dot.done { background: #059669; color: #fff; border-color: #10b981; }
 
-        while self.turns > 0 and self.risk_level > 0:
-            self.show_status()
+  /* ปุ่มกดและกล่องข้อมูล */
+  .info-box {
+    background: #1e293b; border-left: 4px solid #38bdf8;
+    padding: 10px; border-radius: 6px; margin: 8px 0; font-size: 13px;
+  }
+  .sanitation-guide {
+    background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981;
+    padding: 10px; border-radius: 8px; margin: 8px 0; font-size: 12.5px; color: #a7f3d0;
+  }
+  button.action-btn {
+    width: 100%; text-align: left; padding: 10px 12px; margin: 5px 0;
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    border-radius: 8px; cursor: pointer; font-size: 13px; transition: all 0.2s;
+  }
+  button.action-btn:hover { background: #0284c7; border-color: #38bdf8; transform: translateY(-1px); }
+  button.primary-btn {
+    width: 100%; padding: 11px; margin-top: 10px; background: #10b981;
+    color: #064e3b; font-weight: 700; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 14px;
+  }
+  button.primary-btn:hover { background: #34d399; }
 
-            if self.risk_level < 20:
-                print("\n🎉 ยินดีด้วย! คุณควบคุมโรคได้สำเร็จ ชุมชนปลอดภัยแล้ว!")
-                return
+  /* ป้ายลอยบนวัตถุ 3D */
+  .marker-label {
+    position: absolute; background: rgba(220, 38, 38, 0.9); color: white;
+    padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
+    pointer-events: none; transform: translate(-50%, -100%);
+    border: 1px solid #fca5a5; white-space: nowrap; transition: background 0.3s;
+  }
+  .marker-label.solved { background: rgba(5, 150, 105, 0.9); border-color: #6ee7b7; }
+  
+  #controls-hint {
+    position: absolute; bottom: 14px; left: 14px;
+    background: rgba(15, 23, 42, 0.8); padding: 6px 12px;
+    border-radius: 8px; font-size: 12px; color: #94a3b8;
+  }
+</style>
+<script src="https://cloudflare.com"></script>
+<script src="https://jsdelivr.net"></script>
+</head>
+<body>
 
-            print("\nเลือกพื้นที่ที่ต้องการลงตรวจและจัดการ:")
-            for key, zone in self.zones.items():
-                status = "✅ จัดการแล้ว" if zone["solved"] else f"❗ ความเสี่ยงจุดนี้: {zone['risk']}%"
-                print(f"  [{key}] {zone['name']} -> {status}")
-            print("  [0] จบการทำงานในเทิร์นนี้ (ข้าม)")
+<div id="canvas-container">
+  <div id="top-bar">
+    <span class="badge" id="mission-status">ภารกิจลงพื้นที่ตรวจสุขาภิบาลโรงอาหาร (3D Simulation)</span>
+    <p id="guide-text">👉 <b>คำแนะนำ:</b> หมุนกล้องสำรวจห้องครัว แล้ว <b>คลิกที่วัตถุที่มีป้ายสีแดง</b> เพื่อเริ่มขั้นตอนที่ 1 (สำรวจสภาพปัญหา)</p>
+  </div>
 
-            choice = input("\nเลือกหมายเลขพื้นที่: ").strip()
+  <div id="controls-hint">🖱️ คลิกซ้ายลาก: หมุนมุมกล้อง | 🔄 ลูกกลิ้งเมาส์: ซูมเข้า-ออก | 👆 คลิกวัตถุ: ตรวจสอบ/แก้ไข</div>
 
-            if choice == "0":
-                print("คุณเลือกข้ามเทิร์นเพื่อประเมินสถานการณ์...")
-            elif choice in self.zones:
-                zone = self.zones[choice]
-                if zone["solved"]:
-                    print("พื้นที่นี้ได้รับการแก้ไขเรียบร้อยแล้ว กรุณาเลือกจุดอื่น")
-                    continue
+  <!-- ป้ายชื่อวัตถุ 3D -->
+  <div id="label-trash" class="marker-label">❗ 1. จุดพักขยะเปิดฝา</div>
+  <div id="label-boxes" class="marker-label">❗ 2. กองลังกระดาษชิดผนัง</div>
+  <div id="label-drain" class="marker-label">❗ 3. ท่อระบายน้ำและอ่างล้างจาน</div>
 
-                print(f"\n--- มาตรการสำหรับ: {zone['name']} ---")
-                for opt_key, (desc, cost, reduction) in zone["options"].items():
-                    print(f"  [{opt_key}] {desc} | ค่าใช้จ่าย: {cost} บาท | ลดเสี่ยง: -{reduction}%")
+  <div id="side-panel">
+    <h2>🔬 บันทึกนักสุขาภิบาล</h2>
+    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px;">
+      <span>จุดที่แก้ไขแล้ว: <b id="solved-count" style="color:#38bdf8;">0 / 3</b></span>
+      <span>คะแนนวิชาการ: <b id="score-val" style="color:#10b981;">0</b></span>
+    </div>
+    <hr style="border-color:#334155; width:100%; margin:4px 0 10px 0;">
+    <div id="panel-content">
+      <div class="info-box">
+        <b>หลัก 5 ขั้นตอนการจัดการแมลงและสัตว์พาหะ:</b><br>
+        1️⃣ <b>สำรวจ (Inspection):</b> ตรวจหาร่องรอยและแหล่งเพาะพันธุ์<br>
+        2️⃣ <b>จำแนกชนิด (ID):</b> ระบุชนิดพาหะจากหลักฐาน<br>
+        3️⃣ <b>สุขาภิบาล (Sanitation):</b> ตัดอาหาร น้ำ ที่หลบซ่อน<br>
+        4️⃣ <b>จัดการ ≥ 2 วิธี:</b> ใช้ทั้งวิธีไม่ใช้สารเคมี + ใช้สารเคมี<br>
+        5️⃣ <b>ประเมินผล (Evaluation):</b> ติดตามผลหลังดำเนินการ
+      </div>
+      <p style="margin-top:12px; color:#fbbf24;">👈 กรุณาคลิกเลือกจุดเสี่ยงในฉาก 3 มิติทางซ้ายมือเพื่อเริ่มตรวจสอบ</p>
+    </div>
+  </div>
+</div>
 
-                act = input("เลือกมาตรการ (หรือกด Enter เพื่อยกเลิก): ").strip()
-                if act in zone["options"]:
-                    desc, cost, reduction = zone["options"][act]
-                    if self.budget >= cost:
-                        self.budget -= cost
-                        self.risk_level = max(0, self.risk_level - reduction)
-                        zone["risk"] = max(0, zone["risk"] - reduction)
-                        if zone["risk"] == 0:
-                            zone["solved"] = True
-                        print(f"\n✔️ ดำเนินการ '{desc}' สำเร็จ! ลดความเสี่ยงได้ {reduction}%")
-                    else:
-                        print("\n❌ งบประมาณไม่เพียงพอ!")
-                        continue
-                else:
-                    continue
-            else:
-                print("❌ กรุณาเลือกหมายเลขให้ถูกต้อง")
-                continue
-
-            self.turns -= 1
-            time.sleep(1)
-            if self.turns > 0 and self.risk_level >= 20:
-                self.random_event()
-
-        # สรุปผลเมื่อหมดเทิร์น
-        self.show_status()
-        if self.risk_level < 20:
-            print("\n🎉 ภารกิจสำเร็จ! คุณสามารถลดความเสี่ยงโรคให้อยู่ในเกณฑ์ปลอดภัยได้ทันเวลา")
-        else:
-            print("\n💀 ภารกิจล้มเหลว! ระดับความเสี่ยงโรคยังสูงเกินไป เกิดการระบาดในชุมชน")
-
-if __name__ == "__main__":
-    game = SanitarianGame()
-    game.play()
+<script>
+  // --- ข้อมูลจุดเสี่ยงทั้ง 3 จุดตามหลัก 5 ขั้นตอน ---
+  const ZONES = {
+    trash: {
+      id: "trash",
+      name: "จุดพักขยะและเศษอาหารหลังครัว",
+      step: 1,
+      solved: false,
+      clue: "พบเศษอาหารล้นถังขยะที่เปิดฝาทิ้งไว้ มีตัวหนอนแมลงวันไต่ตามขอบถัง และมีแมลงวันหัวเขียวบินตอมจำนวนมาก",
+      vectors: [
+        { text: "แมลงวันบ้านและแมลงวันหัวเขียว (Flies)", correct: true },
+        { text: "ยุงลายบ้าน (Aedes aegypti)", correct: false },
+        { text: "ปลวกไม้แห้ง (Drywood Termite)", correct: false }
+      ],
+      sanitationHint: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ตัดแหล่งอาหารและที่วางไข่):</b> ต้องแยกขยะเปียกใส่ถุงดำมัดปากให้สนิท ใส่ในถังขยะที่มีฝาปิดมิดชิด และล้างทำความสะอาดพื้นที่ไม่ให้มีกลิ่นหมักหมม",
+      sanitationChoices: [
+        { text: "คัดแยกขยะเปียก มัดปากถุง และปิดฝาถังขยะให้มิดชิด", correct: true, msg: "ยอดเยี่ยม! การตัดแหล่งอาหารและกลิ่นดึงดูดช่วยลดการวางไข่ของแมลงวันได้ทันที" },
+        { text: "ฉีดพ่นสเปรย์ฆ่าแมลงทันทีโดยยังไม่ปิดฝาถังขยะ", correct: false, msg: "ผิดหลัก! หากไม่ปิดฝาถังขยะ กลิ่นอาหารจะดึงดูดแมลงวันฝูงใหม่เข้ามาเรื่อยๆ" }
+      ],
+      nonChem: "ติดตั้งม่านพลาสติกริ้ว/มุ้งลวดกันแมลงเข้าอาคาร และใช้กับดักกาวเหนียว",
+      chem: "ใช้เหยื่อพิษกำจัดแมลงวัน (Fly Bait) บริเวณจุดพักขยะภายนอกอาคารอย่างปลอดภัย",
+      evalText: "ตรวจนับดัชนีความชุกชุมของแมลงวัน (Fly Grill Index) ให้ต่ำกว่าเกณฑ์มาตรฐาน (≤ 10 ตัว)"
+    },
+    boxes: {
+      id: "boxes",
+      name: "กองลังกระดาษและมุมผนังอับทึบ",
+      step: 1,
+      solved: false,
+      clue: "พบรอยกัดแทะที่มุมกล่องกระดาษวางกองชิดผนัง มีเม็ดมูลสีดำเรียวยาวหัวท้ายแหลมขนาด 1.5 ซม. และพบช่องโหว่ใต้ประตูขนาด 1.5 ซม.",
+      vectors: [
+        { text: "หนูนอร์เวย์ / หนูท้องขาว (Rodents)", correct: true },
+        { text: "แมลงสาบเยอรมัน (German Cockroach)", correct: false },
+        { text: "มดเหม็น (Odorous House Ant)", correct: false }
+      ],
+      sanitationHint: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ทำลายที่หลบซ่อน):</b> ยกเลิกการวางลังกระดาษรกชิดผนัง จัดวางของบนชั้นสูงจากพื้นอย่างน้อย 15-30 ซม. และเว้นระยะห่างจากผนังเพื่อตรวจตราได้ง่าย",
+      sanitationChoices: [
+        { text: "รื้อกองลังกระดาษ จัดของขึ้นชั้นสูงจากพื้น 30 ซม. ห่างผนัง", correct: true, msg: "ถูกต้อง! การกำจัดแหล่งหลบซ่อนและจัดระเบียบพื้นที่ทำให้หนูไม่มีที่ทำรัง" },
+        { text: "วางยาเบื่อหนูไว้ใต้กองลังกระดาษรกๆ", correct: false, msg: "ไม่เหมาะสม! หนูจะตายซุกอยู่ใต้กองลังส่งกลิ่นเน่าเหม็นและเป็นแหล่งเพาะเชื้อโรค" }
+      ],
+      nonChem: "ทำ Rodent-Proofing อุดช่องโหว่ประตู/ท่อให้เล็กกว่า 0.6 ซม. และวางกรงดักหนู",
+      chem: "วางเหยื่อพิษกลุ่มสารต้านการแข็งตัวของเลือดในกล่องสถานีเหยื่อ (Bait Station)",
+      evalText: "ตรวจเช็กปริมาณเหยื่อที่ถูกกินและสำรวจร่องรอยมูลหนูใหม่ภายใน 7-14 วัน"
+    },
+    drain: {
+      id: "drain",
+      name: "ท่อระบายน้ำและใต้อ่างล้างจาน",
+      step: 1,
+      solved: false,
+      clue: "พบคราบไขมันจับตัวหนาตามซอกท่อและพื้นเปียกแฉะ มีกลิ่นอับ มีเม็ดมูลขนาดเล็กคล้ายเม็ดพริกไทยป่น และพบคราบไข่ (Ootheca) สีน้ำตาลตามซอกตู้",
+      vectors: [
+        { text: "แมลงสาบ (Cockroaches)", correct: true },
+        { text: "ยุงก้นปล่อง (Anopheles)", correct: false },
+        { text: "เห็บและหมัด (Ticks & Fleas)", correct: false }
+      ],
+      sanitationHint: "💡 <b>วิธีปรับปรุงสุขาภิบาล (ตัดแหล่งน้ำและคราบไขมัน):</b> ซ่อมท่อน้ำรั่ว เช็ดพื้นครัวให้แห้งก่อนปิดร้าน ล้างคราบไขมันในรางระบายน้ำ และอุดรอยแตกร้าวตามขอบกระเบื้อง",
+      sanitationChoices: [
+        { text: "ล้างคราบไขมัน ซ่อมจุดน้ำรั่ว เช็ดพื้นให้แห้ง และอุดรอยแตกผนัง", correct: true, msg: "ถูกต้อง! แมลงสาบขาดน้ำและคราบไขมันไม่ได้ การทำครัวให้แห้งสะอาดคือหัวใจสำคัญ" },
+        { text: "ฉีดสเปรย์กำจัดแมลงลงในท่อที่มีคราบไขมันหนา", correct: false, msg: "ไม่ยั่งยืน! คราบไขมันจะเคลือบสารเคมีทำให้เสื่อมฤทธิ์เร็ว และแมลงสาบจะหนีไปซ่อนในรอยแตก" }
+      ],
+      nonChem: "ติดตั้งฝาปิดท่อระบายน้ำชนิดกันกลิ่น/กันแมลงย้อนกลับ และวางกับดักกาว",
