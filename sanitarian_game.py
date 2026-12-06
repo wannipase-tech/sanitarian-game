@@ -198,4 +198,20 @@ with st.container(border=True):
     elif cur_step == 5:
         st.subheader(f"ขั้นที่ 5: ติดตามประเมินผล ({z})")
         st.info(f"📊 **แผนการติดตามประเมินผล:** {DATA[z]['eval']}")
-        if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary"):
+               if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary"):
+            st.session_state.score += 10
+            st.session_state.steps[z] = 6
+            st.rerun()
+
+    elif cur_step >= 6:
+        st.success(f"🎉 **{z}** ได้รับการจัดการครบทั้ง 5 ขั้นตอนเรียบร้อยแล้ว!")
+        if done_zones == 3:
+            st.balloons()
+            st.markdown(f"### 🏆 ภารกิจสำเร็จสมบูรณ์! คุณจัดการห้องครัวครบทั้ง 3 จุด (คะแนนรวม {st.session_state.score} คะแนน)")
+            if st.button("🔄 เริ่มภารกิจใหม่อีกครั้ง"):
+                for k in list(st.session_state.keys()):
+                    del st.session_state[k]
+                st.rerun()
+        else:
+            st.write("👈 กรุณาคลิกเลือกจุดถัดไปที่ปุ่มด้านบนเพื่อทำภารกิจต่อ")
+
