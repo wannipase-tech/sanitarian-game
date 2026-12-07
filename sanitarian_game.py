@@ -38,14 +38,13 @@ SCENES = {
     }
 }
 
-if "scene" not in st.session_state:
-    st.session_state.scene = "1. โรงอาหารและครัวกลาง"
-if "zone" not in st.session_state:
-    st.session_state.zone = list(SCENES[st.session_state.scene]["zones"].keys())[0]
-if "progress" not in st.session_state:
-    st.session_state.progress = {s: {z: 1 for z in SCENES[s]["zones"]} for s in SCENES}
-if "score" not in st.session_state:
-    st.session_state.score = 0
+def draw_scene_art(sc_name, prog):
+    if sc_name.startswith("1."):
+        c1, c2, c3 = prog["ถังขยะเปิดฝา"] >= 4, prog["กองลังกระดาษ"] >= 4, prog["อ่างล้างจาน"] >= 4
+        p1 = "" if c1 else '<ellipse cx="140" cy="165" rx="33" ry="9" fill="#f59e0b"/><g><animateTransform attributeName="transform" type="translate" values="0,0;10,-8;-8,-12;0,0" dur="2s" repeatCount="indefinite"/><ellipse cx="130" cy="135" rx="6" ry="3.5" fill="#1e293b"/><ellipse cx="128" cy="130" rx="5" ry="2.5" fill="#cbd5e1"/><ellipse cx="155" cy="142" rx="6" ry="3.5" fill="#1e293b"/><ellipse cx="153" cy="137" rx="5" ry="2.5" fill="#cbd5e1"/></g>'
+        p2 = "" if c2 else '<g><animateTransform attributeName="transform" type="translate" values="0,0;-20,0;0,0" dur="3s" repeatCount="indefinite"/><path d="M285 256 Q315 245 328 258" stroke="#f472b6" stroke-width="3" fill="none"/><ellipse cx="265" cy="255" rx="22" ry="11" fill="#64748b"/><circle cx="245" cy="253" r="9" fill="#64748b"/><circle cx="251" cy="244" r="6" fill="#94a3b8"/><circle cx="236" cy="254" r="2.5" fill="#f472b6"/></g>'
+        p3 = "" if c3 else '<rect x="450" y="185" width="135" height="25" fill="#84a98c" opacity="0.6"/><g><animateTransform attributeName="transform" type="translate" values="0,0;30,0;0,0" dur="2.5s" repeatCount="indefinite"/><ellipse cx="480" cy="176" rx="12" ry="6" fill="#7c2d12"/><path d="M491 174 Q504 165 510 167 M491 178 Q504 186 510 184" stroke="#7c2d12" stroke-width="1.5" fill="none"/></g>'
+```python
 sc_name = st.session_state.scene
 z_names = list(SCENES[sc_name]["zones"].keys())
 if st.session_state.zone not in z_names:
@@ -57,41 +56,26 @@ cur_step = st.session_state.progress[sc_name][z]
 is_clean = cur_step >= 4
 total_done = sum(1 for s in st.session_state.progress.values() for v in s.values() if v >= 6)
 
-# แถบเลือกสถานการณ์จำลองด้านบนสุด
 top_l, top_r = st.columns([2.5, 1])
-new_scene = top_l.selectbox("เลือกสถานการณ์จำลอง (4 สถานที่ 12 พาหะนำโรค)", list(SCENES.keys()), index=list(SCENES.keys()).index(sc_name), label_visibility="collapsed")
+new_scene = top_l.selectbox("เลือกสถานการณ์จำลอง", list(SCENES.keys()), index=list(SCENES.keys()).index(sc_name), label_visibility="collapsed")
 if new_scene != sc_name:
     st.session_state.scene = new_scene
     st.session_state.zone = list(SCENES[new_scene]["zones"].keys())[0]
     st.rerun()
-top_r.markdown(f"<div style='text-align:right;padding-top:6px;'>🏆 <b>คะแนน:</b> <code>{st.session_state.score}</code> | <b>สำเร็จ:</b> <code>{total_done}/12</code></div>", unsafe_allow_html=True)
+top_r.markdown(f"<div style='text-align:right;padding-top:6px;'>🏆 <b>คะแนน:</b> <b>{st.session_state.score}</b> | <b>สำเร็จ:</b> <b>{total_done}/12</b></div>", unsafe_allow_html=True)
 
-left_col, right_col = st.columns([1.2, 1], gap="medium")
+left_col, right_col = st.columns([1.25, 1], gap="medium")
 
 with left_col:
     bg_c = SCENES[sc_name]["bg"]
     fl_c = SCENES[sc_name]["floor"]
-    objs_svg = ""
+    art_svg = draw_scene_art(sc_name, st.session_state.progress[sc_name])
     xs = [140, 340, 540]
-    for idx, zn in enumerate(z_names):
-        cx = xs[idx]
-        clean_i = st.session_state.progress[sc_name][zn] >= 4
-        box_col = "#10b981" if clean_i else "#ef4444"
-        pest_svg = "" if clean_i else f'''
-          <g><animateTransform attributeName="transform" type="translate" values="0,0; 14,-6; -10,-4; 0,0" dur="{2+idx*0.4}s" repeatCount="indefinite"/>
-          <ellipse cx="{cx}" cy="225" rx="14" ry="7" fill="#451a03"/><circle cx="{cx+12}" cy="225" r="4" fill="#1e293b"/>
-          <path d="M {cx+15} 222 Q {cx+25} 214 {cx+30} 216 M {cx+15} 228 Q {cx+25} 236 {cx+30} 234" stroke="#451a03" stroke-width="1.5" fill="none"/></g>
-        '''
-        objs_svg += f'''
-          <rect x="{cx-55}" y="145" width="110" height="95" rx="10" fill="#ffffff" stroke="{box_col}" stroke-width="3"/>
-          <text x="{cx}" y="172" fill="#0f172a" font-size="12" font-weight="bold" text-anchor="middle">{zn}</text>
-          <text x="{cx}" y="192" fill="{box_col}" font-size="11" font-weight="bold" text-anchor="middle">{"✅ สะอาดปลอดภัย" if clean_i else "❗ พบแหล่งเพาะพันธุ์"}</text>
-          {pest_svg}
-        '''
+    bx = xs[z_names.index(z)]
+    b_col = "#10b981" if is_clean else "#dc2626"
+    vec_short = z_data["vec"].split(" ")[0]
 
-    sel_idx = z_names.index(z)
-    bx = xs[sel_idx]
-    svg_html = f'<svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;border:1px solid #cbd5e1;background:{bg_c};"><rect width="680" height="235" fill="{bg_c}"/><rect y="235" width="680" height="50" fill="{fl_c}"/><text x="340" y="32" fill="#0f172a" font-size="15" font-weight="bold" text-anchor="middle">{sc_name}</text>{objs_svg}<polygon points="{bx},138 {bx-10},122 {bx+10},122" fill="#0284c7"/><rect x="{bx-95}" y="94" width="190" height="26" rx="13" fill="#0284c7"/><text x="{bx}" y="111" fill="#ffffff" font-size="11.5" font-weight="bold" text-anchor="middle">กำลังตรวจ: {z}</text></svg>'
+    svg_html = f'<svg viewBox="0 0 680 290" style="width:100%;border-radius:12px;border:1px solid #cbd5e1;background:{bg_c};"><defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e2e8f0" stroke-width="1"/></pattern></defs><rect width="680" height="235" fill="url(#grid)"/><rect y="235" width="680" height="55" fill="{fl_c}"/>{art_svg}<polygon points="{bx},116 {bx-8},104 {bx+8},104" fill="{b_col}"/><rect x="{bx-95}" y="78" width="190" height="26" rx="13" fill="#ffffff" stroke="{b_col}" stroke-width="2"/><text x="{bx}" y="95" fill="#0f172a" font-size="11.5" font-weight="bold" text-anchor="middle">{z} • {vec_short}</text></svg>'
     st.markdown(svg_html, unsafe_allow_html=True)
 
     selected = st.segmented_control("จุดสำรวจ", z_names, default=z, format_func=lambda x: f"✅ {x}" if st.session_state.progress[sc_name][x] >= 6 else f"❗ {x} ({st.session_state.progress[sc_name][x]}/5)", label_visibility="collapsed")
@@ -101,7 +85,7 @@ with left_col:
 
     c1, c2, c3 = st.columns(3)
     c1.info(f"**จุดตรวจ:** {z}")
-    c2.warning(f"**พาหะ:** {z_data['vec'].split(' ')[0] if cur_step >= 3 else '❓ รอจำแนก'}")
+    c2.warning(f"**พาหะ:** {vec_short if cur_step >= 3 else '❓ รอจำแนก'}")
     c3.success(f"**สภาพ:** {'สะอาดปลอดภัย' if is_clean else 'พบจุดเสี่ยง'}")
 
 with right_col:
@@ -114,62 +98,63 @@ with right_col:
         else:
             scols[idx].caption(f"⬜ {name}")
 
-    with st.container(border=True):
-        if cur_step == 1:
-            st.markdown(f"**ขั้นที่ 1: สำรวจสภาพปัญหา ({z})**")
-            st.info(f"🔍 **หลักฐาน:** {z_data['clue']}")
-            if st.button("บันทึกผลสำรวจ → ไปขั้นที่ 2 ➡️", type="primary", use_container_width=True):
+    st.divider()
+
+    if cur_step == 1:
+        st.markdown(f"**ขั้นที่ 1: สำรวจสภาพปัญหา ({z})**")
+        st.info(f"🔍 **หลักฐาน:** {z_data['clue']}")
+        if st.button("บันทึกผลสำรวจ → ไปขั้นที่ 2 ➡️", type="primary", use_container_width=True):
+            st.session_state.score += 10
+            st.session_state.progress[sc_name][z] = 2
+            st.rerun()
+
+    if cur_step == 2:
+        st.markdown(f"**ขั้นที่ 2: จำแนกชนิดแมลงและสัตว์ ({z})**")
+        st.caption(f"หลักฐาน: {z_data['clue']}")
+        v_choice = st.radio("พาหะนำโรคเป้าหมายคือชนิดใด?", z_data["v_opts"])
+        if st.button("ยืนยันการจำแนกชนิด ➡️", type="primary", use_container_width=True):
+            if v_choice == z_data["vec"]:
                 st.session_state.score += 10
-                st.session_state.progress[sc_name][z] = 2
+                st.session_state.progress[sc_name][z] = 3
                 st.rerun()
-
-        if cur_step == 2:
-            st.markdown(f"**ขั้นที่ 2: จำแนกชนิดแมลงและสัตว์ ({z})**")
-            st.caption(f"หลักฐาน: {z_data['clue']}")
-            v_choice = st.radio("พาหะนำโรคเป้าหมายคือชนิดใด?", z_data["v_opts"])
-            if st.button("ยืนยันการจำแนกชนิด ➡️", type="primary", use_container_width=True):
-                if v_choice == z_data["vec"]:
-                    st.session_state.score += 10
-                    st.session_state.progress[sc_name][z] = 3
-                    st.rerun()
-                else:
-                    st.error("❌ ยังไม่ถูกต้อง ลองสังเกตลักษณะร่องรอยอีกครั้ง")
-
-        if cur_step == 3:
-            st.markdown(f"**ขั้นที่ 3: ปรับปรุงสุขาภิบาล ({z})**")
-            st.success(f"💡 **คำแนะนำ:** {z_data['san_tip']}")
-            s_choice = st.radio("เลือกวิธีปรับปรุงสุขาภิบาล:", z_data["san_opts"])
-            if st.button("ดำเนินการปรับปรุงสุขาภิบาล ➡️", type="primary", use_container_width=True):
-                if s_choice == z_data["san_opts"][0]:
-                    st.session_state.score += 15
-                    st.session_state.progress[sc_name][z] = 4
-                    st.rerun()
-                else:
-                    st.warning("⚠️ ผิดหลัก! ต้องตัดแหล่งอาหาร น้ำ และที่หลบซ่อนก่อนใช้สารเคมี")
-
-        if cur_step == 4:
-            st.markdown(f"**ขั้นที่ 4: จัดการตั้งแต่ 2 วิธีการขึ้นไป ({z})**")
-            st.info(z_data["ctrl"])
-            if st.button("ดำเนินการควบคุมทั้ง 2 วิธีร่วมกัน ➡️", type="primary", use_container_width=True):
-                st.session_state.score += 15
-                st.session_state.progress[sc_name][z] = 5
-                st.rerun()
-
-        if cur_step == 5:
-            st.markdown(f"**ขั้นที่ 5: ติดตามประเมินผล ({z})**")
-            st.info(f"📊 **การประเมินผล:** {z_data['eval']}")
-            if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary", use_container_width=True):
-                st.session_state.score += 10
-                st.session_state.progress[sc_name][z] = 6
-                st.rerun()
-
-        if cur_step >= 6:
-            st.success(f"🎉 **{z}** จัดการครบทั้ง 5 ขั้นตอนเรียบร้อยแล้ว!")
-            if total_done == 12:
-                st.balloons()
-                st.markdown(f"#### 🏆 ยินดีด้วย! คุณจัดการครบทุกสถานการณ์ 12 จุด (คะแนนรวม {st.session_state.score} คะแนน)")
-                if st.button("🔄 เริ่มภารกิจใหม่ทั้งหมด", use_container_width=True):
-                    st.session_state.clear()
-                    st.rerun()
             else:
-                st.info("👈 เลือกจุดถัดไป หรือเปลี่ยนสถานการณ์ด้านบนเพื่อทำภารกิจต่อ")
+                st.error("❌ ยังไม่ถูกต้อง ลองสังเกตลักษณะร่องรอยอีกครั้ง")
+
+    if cur_step == 3:
+        st.markdown(f"**ขั้นที่ 3: ปรับปรุงสุขาภิบาล ({z})**")
+        st.success(f"💡 **คำแนะนำ:** {z_data['san_tip']}")
+        s_choice = st.radio("เลือกวิธีปรับปรุงสุขาภิบาล:", z_data["san_opts"])
+        if st.button("ดำเนินการปรับปรุงสุขาภิบาล ➡️", type="primary", use_container_width=True):
+            if s_choice == z_data["san_opts"][0]:
+                st.session_state.score += 15
+                st.session_state.progress[sc_name][z] = 4
+                st.rerun()
+            else:
+                st.warning("⚠️ ผิดหลัก! ต้องตัดแหล่งอาหาร น้ำ และที่หลบซ่อนก่อนใช้สารเคมี")
+
+    if cur_step == 4:
+        st.markdown(f"**ขั้นที่ 4: จัดการตั้งแต่ 2 วิธีการขึ้นไป ({z})**")
+        st.info(z_data["ctrl"])
+        if st.button("ดำเนินการควบคุมทั้ง 2 วิธีร่วมกัน ➡️", type="primary", use_container_width=True):
+            st.session_state.score += 15
+            st.session_state.progress[sc_name][z] = 5
+            st.rerun()
+
+    if cur_step == 5:
+        st.markdown(f"**ขั้นที่ 5: ติดตามประเมินผล ({z})**")
+        st.info(f"📊 **การประเมินผล:** {z_data['eval']}")
+        if st.button("ยืนยันการประเมินผล และเสร็จสิ้นจุดนี้ ✅", type="primary", use_container_width=True):
+            st.session_state.score += 10
+            st.session_state.progress[sc_name][z] = 6
+            st.rerun()
+
+    if cur_step >= 6:
+        st.success(f"🎉 **{z}** จัดการครบทั้ง 5 ขั้นตอนเรียบร้อยแล้ว!")
+        if total_done == 12:
+            st.balloons()
+            st.markdown(f"#### 🏆 ยินดีด้วย! คุณจัดการครบทุกสถานการณ์ 12 จุด (คะแนนรวม {st.session_state.score} คะแนน)")
+            if st.button("🔄 เริ่มภารกิจใหม่ทั้งหมด", use_container_width=True):
+                st.session_state.clear()
+                st.rerun()
+        else:
+            st.info("👈 เลือกจุดถัดไป หรือเปลี่ยนสถานการณ์ด้านบนเพื่อทำภารกิจต่อ")
